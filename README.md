@@ -32,17 +32,6 @@ The API covers:
 
 ---
 
-## Team Structure
-
-| Team   | Responsibilities                                                       |
-| ------ | ---------------------------------------------------------------------- |
-| Team A | Projects & Sprints, Dashboard aggregations                             |
-| Team B | User Stories & Reports (versions)                                      |
-| Team C | Tasks & Workflow (status history)                                      |
-| Team D | Validations & Meetings (links to US/Tasks/Reports, meeting validation) |
-
----
-
 ## API Features
 
 ### 1. Projects
