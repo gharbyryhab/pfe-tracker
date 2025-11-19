@@ -17,6 +17,7 @@ export const signup = async (req, res, next) => {
 
     const hashedPassword = await bcrypt.hash(req.body.password, 10);
     const newUser = new User({
+      name: req.body.name,
       email: req.body.email,
       role: req.body.role,
       password: hashedPassword,
@@ -27,7 +28,7 @@ export const signup = async (req, res, next) => {
 
     res
       .status(201)
-      .json({ model: newUserObject, message: "Utilisateur créé avec succès" });
+      .json({ model: newUserObject, message: "User created successfully" });
   } catch (err) {
     next(err);
   }

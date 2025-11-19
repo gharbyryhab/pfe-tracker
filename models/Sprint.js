@@ -1,12 +1,30 @@
 import mongoose from "mongoose";
 
 const sprintSchema = new mongoose.Schema({
-  idSprint: { type: String, required: true, unique: true },
-  nom: { type: String, required: true },
-  description: { type: String },
-  dateDebut: { type: Date },
-  dateFin: { type: Date },
-  idProjet: { type: String, ref: "Project" },
+  name: {
+    type: String,
+    required: true,
+  },
+
+  description: {
+    type: String,
+  },
+
+  startDate: {
+    type: Date,
+    required: true,
+  },
+
+  endDate: {
+    type: Date,
+    required: true,
+  },
+
+  projectId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Project",
+    required: true,
+  },
 });
 
 export const Sprint = mongoose.model("Sprint", sprintSchema);
