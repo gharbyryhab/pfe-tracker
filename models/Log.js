@@ -1,11 +1,10 @@
 import mongoose from "mongoose";
 
 const logSchema = new mongoose.Schema({
-  idJournal: { type: String, required: true, unique: true },
-  typeEvenement: { type: String, enum: ["CREATION", "MODIFICATION", "VALIDATION", "REUNION", "DEPOT_RAPPORT"] },
-  dateEvenement: { type: Date },
+  eventType: { type: String, enum: ["CREATION", "UPDATE", "VALIDATION", "MEETING", "REPORT_SUBMISSION"], required: true },
+  eventDate: { type: Date, default: Date.now },
   description: { type: String },
-  idProjet: { type: String, ref: "Project" },
+  projectId: { type: mongoose.Schema.Types.ObjectId, ref: "Project" },
 });
 
 export const Log = mongoose.model("Log", logSchema);

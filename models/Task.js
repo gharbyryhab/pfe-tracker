@@ -1,14 +1,13 @@
 import mongoose from "mongoose";
 
 const taskSchema = new mongoose.Schema({
-  idTache: { type: String, required: true, unique: true },
-  titre: { type: String, required: true },
+  title: { type: String, required: true },
   description: { type: String },
-  dateDebut: { type: Date },
-  dateFin: { type: Date },
-  priorite: { type: String, enum: ["FAIBLE", "MOYENNE", "HAUTE"] },
-  statut: { type: String },
-  idUser: { type: String, ref: "User" },
+  startDate: { type: Date, required: true },
+  endDate: { type: Date, required: true },
+  priority: { type: String, enum: ["LOW", "MEDIUM", "HIGH"], default: "LOW" },
+  status: { type: String, default: "TODO" },
+  assignedTo: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
 });
 
 export const Task = mongoose.model("Task", taskSchema);
