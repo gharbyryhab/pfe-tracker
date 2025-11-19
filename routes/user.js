@@ -18,58 +18,25 @@ export const router = express.Router();
  *           schema:
  *             type: object
  *             required:
+ *               - name
  *               - email
  *               - password
  *               - role
  *             properties:
+ *               name:
+ *                 type: string
+ *                 example: "John Doe"
  *               email:
  *                 type: string
  *                 format: email
  *                 example: "user@example.com"
  *               password:
  *                 type: string
- *                 minLength: 6
  *                 example: "mypassword123"
  *               role:
  *                 type: string
- *                 enum: ["admin", "user"]
- *                 default: "user"
- *                 example: "user"
- *     responses:
- *       201:
- *         description: User created successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 model:
- *                   type: object
- *                   example:
- *                     _id: "65af7f9d29ae983d744aa91c"
- *                     email: "user@example.com"
- *                     role: "user"
- *                 message:
- *                   type: string
- *                   example: "success"
- *       422:
- *         description: Validation error (invalid email, password too short, invalid role)
- *         content:
- *           application/json:
- *             schema:
- *               $ref: "#/components/schemas/ErrorResponse"
- *       409:
- *         description: User already exists
- *         content:
- *           application/json:
- *             schema:
- *               $ref: "#/components/schemas/ErrorResponse"
- *       500:
- *         description: Server error
- *         content:
- *           application/json:
- *             schema:
- *               $ref: "#/components/schemas/ErrorResponse"
+ *                 enum: ["student", "academic_supervisor", "company_supervisor"]
+ *                 example: "student"
  */
 router.post(
   "/auth/signup",

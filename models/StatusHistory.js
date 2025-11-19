@@ -8,4 +8,7 @@ const statusHistorySchema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
 });
 
-export const StatusHistory = mongoose.model("StatusHistory", statusHistorySchema);
+export const StatusHistory = mongoose.model(
+  "StatusHistory",
+  statusHistorySchema
+);

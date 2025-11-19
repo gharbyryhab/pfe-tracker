@@ -9,4 +9,7 @@ const reportVersionSchema = new mongoose.Schema({
   projectId: { type: mongoose.Schema.Types.ObjectId, ref: "Project" },
 });
 
-export const ReportVersion = mongoose.model("ReportVersion", reportVersionSchema);
+export const ReportVersion = mongoose.model(
+  "ReportVersion",
+  reportVersionSchema
+);
