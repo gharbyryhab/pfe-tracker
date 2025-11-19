@@ -1,24 +1,13 @@
 import mongoose from "mongoose";
 
-const reportVersionSchema = new mongoose.Schema(
-  {
-    reportTitle: { type: String },
-
-    fileName: { type: String },
-
-    filePath: { type: String },
-
-    versionNumber: { type: Number, required: true },
-
-    uploadDate: { type: Date, default: Date.now },
-
-    projectId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Project",
-      required: true,
-    },
-  },
-);
+const reportVersionSchema = new mongoose.Schema({
+  title: { type: String, required: true },
+  fileName: { type: String, required: true },
+  path: { type: String, required: true },
+  versionNumber: { type: Number, default: 1 },
+  submissionDate: { type: Date, default: Date.now },
+  projectId: { type: mongoose.Schema.Types.ObjectId, ref: "Project" },
+});
 
 export const ReportVersion = mongoose.model(
   "ReportVersion",
