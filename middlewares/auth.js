@@ -49,3 +49,20 @@ export const isAdmin = (req, res, next) => {
     next(error);
   }
 };
+
+export const isStudent = (req, res, next) => {
+  if (req.auth?.role === "student") return next();
+  next(new ForbiddenError("Only students can access this endpoint"));
+};
+
+export const isAcademicSupervisor = (req, res, next) => {
+  if (req.auth?.role === "academic_supervisor") return next();
+  next(
+    new ForbiddenError("Only academic supervisors can access this endpoint")
+  );
+};
+
+export const isCompanySupervisor = (req, res, next) => {
+  if (req.auth?.role === "company_supervisor") return next();
+  next(new ForbiddenError("Only company supervisors can access this endpoint"));
+};
