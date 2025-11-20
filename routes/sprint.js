@@ -1,5 +1,5 @@
 import express from "express";
-import * as sprintController from "../controllers/sprintController.js";
+import * as sprintController from "../controllers/sprint.js";
 import { validate } from "../middlewares/validate.js";
 import { loggedMiddleware, isStudent } from "../middlewares/auth.js";
 import {
