@@ -6,6 +6,7 @@ import { router as userStoryRouter } from "./routes/userstory.js";
 import { router as userRouter } from "./routes/user.js";
 import { router as projectRouter } from "./routes/project.js";
 import { router as sprintRouter } from "./routes/sprint.js"; 
+import { router as reportVersionRouter } from "./routes/reportVersion.js";
 
 mongoose
   .connect(
@@ -22,6 +23,7 @@ app.use("/api/users", userRouter);
 app.use("/api/projects", projectRouter);
 app.use("/api/sprints", sprintRouter); 
 app.use("/api/userstories", userStoryRouter);
+app.use("/api/report-versions", reportVersionRouter);
 
 
 import { swaggerUiMiddleware, swaggerSpec } from "./config/swagger.js";
