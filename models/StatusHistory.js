@@ -1,14 +1,37 @@
 import mongoose from "mongoose";
 
-const statusHistorySchema = new mongoose.Schema({
-  date: { type: Date, default: Date.now },
-  status: { type: String, enum: ["TODO", "IN_PROGRESS", "DONE", "COMPLETED"], default: "TODO" },
-  taskId: { type: mongoose.Schema.Types.ObjectId, ref: "Task" },
-  userStoryId: { type: mongoose.Schema.Types.ObjectId, ref: "UserStory" },
-  userId: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
-});
+const { Schema } = mongoose;
 
-export const StatusHistory = mongoose.model(
-  "StatusHistory",
-  statusHistorySchema
+// Statuts autorisés (conformes UML et cahier de charge)
+export const TASK_STATUS = ["TODO", "IN_PROGRESS", "STANDBY", "DONE"];
+
+const statusHistorySchema = new Schema(
+  {
+    fromStatus: {
+      type: String,
+      enum: TASK_STATUS,
+    },
+    toStatus: {
+      type: String,
+      enum: TASK_STATUS,
+      required: true,
+    },
+    changedAt: {
+      type: Date,
+      default: Date.now,
+    },
+    changedBy: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
+    reason: {
+      type: String,
+      trim: true,
+    },
+  },
+  { _id: false } // un historique n’a pas besoin d’un _id
 );
+
+export default statusHistorySchema;
+

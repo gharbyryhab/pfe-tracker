@@ -1,12 +1,15 @@
 import express from "express";
 import cors from "cors";
 import mongoose from "mongoose";
+
 export const app = express();
+
 import { router as userStoryRouter } from "./routes/userstory.js";
 import { router as userRouter } from "./routes/user.js";
 import { router as projectRouter } from "./routes/project.js";
-import { router as sprintRouter } from "./routes/sprint.js"; 
+import { router as sprintRouter } from "./routes/sprint.js";
 import { router as reportVersionRouter } from "./routes/reportVersion.js";
+import taskRoutes from "./routes/taskRoutes.js"; // AJOUT DES ROUTES TASKS (TEAM C)
 
 mongoose
   .connect(
@@ -21,14 +24,15 @@ app.use(express.json());
 // AJOUT DES ROUTES
 app.use("/api/users", userRouter);
 app.use("/api/projects", projectRouter);
-app.use("/api/sprints", sprintRouter); 
+app.use("/api/sprints", sprintRouter);
 app.use("/api/userstories", userStoryRouter);
 app.use("/api/report-versions", reportVersionRouter);
-
+app.use("/api/tasks", taskRoutes); // AJOUT DE LA ROUTE TASKS (TEAM C)
 
 import { swaggerUiMiddleware, swaggerSpec } from "./config/swagger.js";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler.js";
 
+// Swagger Docs
 app.use(
   "/api-docs",
   swaggerUiMiddleware.serve,
