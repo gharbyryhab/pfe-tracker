@@ -5,8 +5,22 @@ const validationSchema = new mongoose.Schema({
   validationDate: { type: Date },
   comment: { type: String },
   taskId: { type: mongoose.Schema.Types.ObjectId, ref: "Task" },
-  supervisorId: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+  reportVersionId: { 
+    type: mongoose.Schema.Types.ObjectId, 
+    ref: "ReportVersion" 
+  },
+  academicSupervisorId: { 
+    type: mongoose.Schema.Types.ObjectId, 
+    ref: "User", 
+    required: true 
+  },
   studentId: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+  meetingId: { 
+    type: mongoose.Schema.Types.ObjectId, 
+    ref: "Meeting" 
+  },},
+   {
+  timestamps: true,
 });
 
 export const Validation = mongoose.model("Validation", validationSchema);

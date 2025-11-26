@@ -58,3 +58,58 @@ export const login = async (req, res, next) => {
     next(e);
   }
 };
+
+// Récupérer tous les utilisateurs avec pagination et filtres
+export const getAllUsers = async (req, res) => {
+  try {
+    const { page = 1, limit = 10, role, search } = req.query;
+
+    // Construire le filtre
+    const filter = {};
+    
+    if (role) {
+      filter.role = role;
+    }
+    
+    if (search) {
+      filter.$or = [
+        { name: { $regex: search, $options: 'i' } },
+        { email: { $regex: search, $options: 'i' } }
+      ];
+    }
+
+    // Options de pagination
+    const options = {
+      page: parseInt(page),
+      limit: parseInt(limit),
+      select: '-password', // Exclure le mot de passe
+      sort: { createdAt: -1 }
+    };
+
+    // Exécuter la requête avec pagination
+    const users = await User.find(filter)
+      .select('-password') // Ne pas renvoyer les mots de passe
+      .sort({ createdAt: -1 })
+      .limit(limit * 1)
+      .skip((page - 1) * limit);
+
+    // Compter le total des documents
+    const total = await User.countDocuments(filter);
+
+    res.json({
+      model: users,
+      pagination: {
+        currentPage: page,
+        totalPages: Math.ceil(total / limit),
+        totalUsers: total,
+        hasNext: page < Math.ceil(total / limit),
+        hasPrev: page > 1
+      }
+    });
+  } catch (error) {
+    res.status(500).json({ 
+      message: "Erreur lors de la récupération des utilisateurs", 
+      error: error.message 
+    });
+  }
+};

@@ -10,6 +10,8 @@ import { router as projectRouter } from "./routes/project.js";
 import { router as sprintRouter } from "./routes/sprint.js";
 import { router as reportVersionRouter } from "./routes/reportVersion.js";
 import taskRoutes from "./routes/taskRoutes.js"; // AJOUT DES ROUTES TASKS (TEAM C)
+import meetingRoutes from "./routes/meetingRoutes.js";
+import validationRoutes from "./routes/validationRoutes.js";
 
 mongoose
   .connect(
@@ -28,6 +30,8 @@ app.use("/api/sprints", sprintRouter);
 app.use("/api/userstories", userStoryRouter);
 app.use("/api/report-versions", reportVersionRouter);
 app.use("/api/tasks", taskRoutes); // AJOUT DE LA ROUTE TASKS (TEAM C)
+app.use("/api/meetings", meetingRoutes);
+app.use("/api/validations", validationRoutes);
 
 import { swaggerUiMiddleware, swaggerSpec } from "./config/swagger.js";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler.js";
