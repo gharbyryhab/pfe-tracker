@@ -2,6 +2,7 @@ import express from "express";
 import * as userController from "../controllers/user.js";
 import { validate } from "../middlewares/validate.js";
 import { signupSchema, loginSchema } from "../validations/userValidation.js";
+import { getAllUsersSchema } from "../validations/userValidation.js";
 
 export const router = express.Router();
 
@@ -78,4 +79,71 @@ router.post(
   "/auth/login",
   validate({ body: loginSchema }),
   userController.login
+);
+
+/**
+ * @swagger
+ * /api/users:
+ *   get:
+ *     summary: Récupérer tous les utilisateurs
+ *     tags: [Users]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *         description: Numéro de page
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 10
+ *         description: Nombre d'utilisateurs par page
+ *       - in: query
+ *         name: role
+ *         schema:
+ *           type: string
+ *           enum: [student, academic_supervisor, company_supervisor]
+ *         description: Filtrer par rôle
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *         description: Rechercher par nom ou email
+ *     responses:
+ *       200:
+ *         description: Liste des utilisateurs
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 model:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/User'
+ *                 pagination:
+ *                   type: object
+ *                   properties:
+ *                     currentPage:
+ *                       type: integer
+ *                     totalPages:
+ *                       type: integer
+ *                     totalUsers:
+ *                       type: integer
+ *                     hasNext:
+ *                       type: boolean
+ *                     hasPrev:
+ *                       type: boolean
+ *       401:
+ *         description: Non authentifié
+ *       500:
+ *         description: Erreur serveur
+ */
+router.get(
+  "/",
+  userController.getAllUsers
 );

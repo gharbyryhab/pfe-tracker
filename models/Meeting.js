@@ -20,9 +20,28 @@ const meetingSchema = new mongoose.Schema({
     type: String,
   },
 
+   isContentValidated: {
+    type: Boolean,
+    default: false,
+  },
+
+  academicSupervisorId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User",
+  },
+
+  validationDate: {
+    type: Date,
+  },
+
   taskId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "Task",
+  },
+
+  userStoryId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "UserStory",
   },
 
   reportVersionId: {
@@ -36,6 +55,14 @@ const meetingSchema = new mongoose.Schema({
     ref: "Project",
     required: true,
   },
+
+  createdBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User",
+    required: true,
+  },
+},{
+  timestamps: true,
 });
 
 export const Meeting = mongoose.model("Meeting", meetingSchema);

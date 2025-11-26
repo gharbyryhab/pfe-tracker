@@ -19,3 +19,10 @@ export const loginSchema = Joi.object({
 
   password: Joi.string().min(8).max(100).required(),
 });
+
+export const getAllUsersSchema = Joi.object({
+  page: Joi.number().integer().min(1).default(1),
+  limit: Joi.number().integer().min(1).max(100).default(10),
+  role: Joi.string().valid("student", "academic_supervisor", "company_supervisor").optional(),
+  search: Joi.string().trim().max(100).optional()
+});

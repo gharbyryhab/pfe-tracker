@@ -52,9 +52,14 @@ const taskSchema = new Schema(
       },
     ],
 
+    isValidated: { 
+     type: Boolean, 
+     default: false 
+    },
+
     // Historique du workflow
     statusHistory: [statusHistorySchema],
-  },
+ },
   {
     timestamps: true,
   }
