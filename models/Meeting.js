@@ -29,6 +29,7 @@ const meetingSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: "ReportVersion",
   },
+  
   // IdProjet: Reference to the Project model
   projectId: {
     type: mongoose.Schema.Types.ObjectId,
