@@ -13,6 +13,9 @@ import taskRoutes from "./routes/taskRoutes.js"; // AJOUT DES ROUTES TASKS (TEAM
 import meetingRoutes from "./routes/meetingRoutes.js";
 import validationRoutes from "./routes/validationRoutes.js";
 
+//TEAM A
+import { router as dashboardRouter } from "./routes/dashboard.js";
+
 mongoose
   .connect(
     "mongodb+srv://wassimouertany:KimaSamFil3sal@cluster0.uaxdvct.mongodb.net/pfe_tracker_db"
@@ -32,6 +35,9 @@ app.use("/api/report-versions", reportVersionRouter);
 app.use("/api/tasks", taskRoutes); // AJOUT DE LA ROUTE TASKS (TEAM C)
 app.use("/api/meetings", meetingRoutes);
 app.use("/api/validations", validationRoutes);
+
+//TEAM A
+app.use("/api/dashboard", dashboardRouter);
 
 import { swaggerUiMiddleware, swaggerSpec } from "./config/swagger.js";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler.js";
