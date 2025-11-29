@@ -4,7 +4,7 @@ const projectSchema = new mongoose.Schema({
   title: { type: String, required: true },
   description: { type: String },
   studentId: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
-  universitySupervisorId: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+  academicSupervisorId: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
   companySupervisorId: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
 });
 

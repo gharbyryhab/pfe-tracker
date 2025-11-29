@@ -1,68 +1,71 @@
 import mongoose from "mongoose";
 
-const meetingSchema = new mongoose.Schema({
-  date: {
-    type: Date,
-    required: true,
-  },
+const meetingSchema = new mongoose.Schema(
+  {
+    date: {
+      type: Date,
+      required: true,
+    },
 
-  subject: {
-    type: String,
-    required: true,
-  },
+    subject: {
+      type: String,
+      required: true,
+    },
 
-  //ordre du jour
-  agenda: {
-    type: String,
-  },
+    //ordre du jour
+    agenda: {
+      type: String,
+    },
 
-  meetingSummary: {
-    type: String,
-  },
+    meetingSummary: {
+      type: String,
+    },
 
-   isContentValidated: {
-    type: Boolean,
-    default: false,
-  },
+    isContentValidated: {
+      type: Boolean,
+      default: false,
+    },
 
-  academicSupervisorId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "User",
-  },
+    academicSupervisorId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+    },
 
-  validationDate: {
-    type: Date,
-  },
+    validationDate: {
+      type: Date,
+    },
 
-  taskId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "Task",
-  },
+    taskId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Task",
+    },
 
-  userStoryId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "UserStory",
-  },
+    userStoryId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "UserStory",
+    },
 
-  reportVersionId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "ReportVersion",
-  },
-  
-  // IdProjet: Reference to the Project model
-  projectId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "Project",
-    required: true,
-  },
+    reportVersionId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "ReportVersion",
+    },
 
-  createdBy: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "User",
-    required: true,
+    // IdProjet: Reference to the Project model
+    projectId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Project",
+      required: true,
+    },
+
+    createdBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
   },
-},{
-  timestamps: true,
-});
+  {
+    timestamps: true,
+  }
+);
 
 export const Meeting = mongoose.model("Meeting", meetingSchema);
