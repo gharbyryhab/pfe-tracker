@@ -1,68 +1,32 @@
 # PFE Tracker API
 
-## Project Description
+Backend to manage final-year projects (PFE). Roles: Student, Company Supervisor, University Supervisor.
 
-**PFE Tracker API** is a backend application for tracking final-year projects (PFE) in a workflow similar to Jira. It allows students and supervisors to manage projects, sprints, user stories, tasks, meetings, and report versions. The system supports three roles: **Student**, **Company Supervisor**, and **University Supervisor**.
+## Features
+- Projects & Sprints: CRUD, progress tracking
+- User Stories & Tasks: workflow, history, links to meetings/reports
+- Meetings: schedule, notes, validation
+- Reports: upload, version history, HTML reports
+- Validations: task validation with comments
+- Dashboard: chronological events, progress, pending validations
 
-The API covers:
+## Project Timeline & Team Deadlines
 
-- **Project Management:** Create projects, sprints, user stories, and tasks.
-- **Task Workflow:** Track task status (ToDo, InProgress, Standby, Done), maintain history, and generate HTML reports per sprint and project.
-- **Validations:** Supervisors can validate/invalidate tasks, with timestamps and optional meeting references.
-- **Meetings:** Schedule and complete meetings, link them to tasks, user stories, or report versions, validated by the university supervisor.
-- **Reports:** Upload multiple versions of project reports; track history and link to meetings.
-- **Dashboard:** Chronological journal of events, overall progress per project/sprint/user story, pending validations, latest meetings, and report uploads.
+### Deadline 1 — Wednesday, November 26
+**Team A:** Project / Sprint models, basic CRUD  
+**Team B:** User Story & Report models, file upload  
+**Team C:** Task models, status history  
+**Team D:** Meeting & Validation models  
 
----
+### Deadline 2 — Saturday, November 29
+**Team A:** Dashboard: project/sprint aggregation  
+**Team B:** User Story → Report linkage, version history tracking  
+**Team C:** Task workflow, HTML sprint reports  
+**Team D:** Task/meeting validations, link creation  
 
-## API Features
+### Deadline 3 — Wednesday, December 3
+**General Integration:** Integrate all teams’ work, complete Postman tests, fix high-priority bugs 
 
-### 1. Projects
+### Deadline 4 — Friday, December 5
+**Finalization:** Final Postman collections, class diagrams, complete README, last-minute corrections  
 
-- Create projects (Students only)
-- List projects, sprints, user stories, and tasks
-
-### 2. Sprints
-
-- Create sprints under a project
-- Track progress and generate sprint reports
-
-### 3. User Stories & Tasks
-
-- Create user stories and tasks
-- Update task status: `ToDo`, `InProgress`, `Standby`, `Done`
-- View task history
-- Link tasks to meetings and reports
-
-### 4. Meetings
-
-- Schedule meetings with agenda
-- Complete meeting notes after the meeting
-- Validate meeting content (University Supervisor)
-
-### 5. Reports
-
-- Upload multiple versions of reports
-- Track version history and link to meetings
-- Generate HTML reports per sprint and for the whole project
-
-### 6. Validations
-
-- Supervisors validate or invalidate tasks
-- Each validation contains status, author, timestamp, and meeting reference
-
-### 7. Dashboard
-
-- Chronological journal of events (meetings, validations, task status changes, report uploads)
-- Overall progress summary per project, sprint, and user story
-
----
-
-## Installation
-
-# Install dependencies
-npm install
-
-# Start the server
-npm run dev
-```
