@@ -1,6 +1,8 @@
 import express from "express";
 import cors from "cors";
 import mongoose from "mongoose";
+import dotenv from "dotenv";
+dotenv.config();
 
 export const app = express();
 
@@ -17,9 +19,7 @@ import validationRoutes from "./routes/validationRoutes.js";
 import { router as dashboardRouter } from "./routes/dashboard.js";
 
 mongoose
-  .connect(
-    "mongodb+srv://wassimouertany:KimaSamFil3sal@cluster0.uaxdvct.mongodb.net/pfe_tracker_db"
-  )
+  mongoose.connect(process.env.MONGO_URI)
   .then(() => console.log("MongoDB connected"))
   .catch((err) => console.log(err));
 
