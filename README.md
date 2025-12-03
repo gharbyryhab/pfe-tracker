@@ -25,7 +25,7 @@ Backend to manage final-year projects (PFE). Roles: Student, Company Supervisor,
 **Team D:** Task/meeting validations, link creation  
 
 ### Deadline 3 — Wednesday, December 3
-**General Integration:** Integrate all teams’ work, complete Postman tests, fix high-priority bugs  
+**General Integration:** Integrate all teams’ work, complete Postman tests, fix high-priority bugs 
 
 ### Deadline 4 — Friday, December 5
 **Finalization:** Final Postman collections, class diagrams, complete README, last-minute corrections  
