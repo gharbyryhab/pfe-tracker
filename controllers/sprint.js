@@ -73,3 +73,19 @@ export const deleteSprint = async (req, res, next) => {
     next(e);
   }
 };
+export const getSprintsByProjectId = async (req, res, next) => {
+  try {
+    const projectId = req.params.projectId;
+
+    const models = await Sprint.find({ projectId });
+
+    if (!models || models.length === 0)
+      throw new NotFoundError("No sprints found for this project");
+
+    res.status(200).json({ models });
+  } catch (e) {
+    next(e);
+  }
+};
+
+
