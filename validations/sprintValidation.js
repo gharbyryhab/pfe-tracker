@@ -1,5 +1,8 @@
 import Joi from "joi";
 
+// -----------------------------
+// CREATE SPRINT
+// -----------------------------
 export const createSprintSchema = Joi.object({
   name: Joi.string().trim().min(3).max(200).required(),
   description: Joi.string().trim().allow(""),
@@ -8,6 +11,9 @@ export const createSprintSchema = Joi.object({
   projectId: Joi.string().hex().length(24).required(),
 });
 
+// -----------------------------
+// UPDATE SPRINT
+// -----------------------------
 export const updateSprintSchema = Joi.object({
   name: Joi.string().trim().min(3).max(200),
   description: Joi.string().trim().allow(""),
@@ -16,6 +22,16 @@ export const updateSprintSchema = Joi.object({
   projectId: Joi.string().hex().length(24),
 }).min(1);
 
+// -----------------------------
+// VALIDATE sprintId in params
+// -----------------------------
 export const idParamSchema = Joi.object({
   sprintId: Joi.string().hex().length(24).required(),
+});
+
+// -----------------------------
+// VALIDATE projectId for route /project/:projectId
+// -----------------------------
+export const projectIdParamSchema = Joi.object({
+  projectId: Joi.string().hex().length(24).required(),
 });

@@ -6,6 +6,7 @@ import {
   createSprintSchema,
   updateSprintSchema,
   idParamSchema,
+  projectIdParamSchema,  
 } from "../validations/sprintValidation.js";
 
 export const router = express.Router();
@@ -127,3 +128,32 @@ router.delete(
   validate({ params: idParamSchema }),
   sprintController.deleteSprint
 );
+/**
+ * @swagger
+ * /api/sprints/project/{projectId}:
+ *   get:
+ *     summary: Get all sprints for a specific project
+ *     tags: [Sprints]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: projectId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: ID of the project
+ *     responses:
+ *       200:
+ *         description: List of sprints for the project
+ *       404:
+ *         description: No sprints found
+ */
+router.get(
+  "/project/:projectId",
+  loggedMiddleware,
+  isStudent,
+  validate({ params: projectIdParamSchema }),
+  sprintController.getSprintsByProjectId
+);
+
