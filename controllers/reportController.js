@@ -3,7 +3,6 @@ import { UserStory } from "../models/UserStory.js";
 import Task from "../models/Task.js";
 import { Project } from "../models/Project.js"; 
 
-// Rapport HTML par Sprint
 
 export const generateSprintReport = async (req, res, next) => {
   try {
@@ -48,7 +47,7 @@ export const generateSprintReport = async (req, res, next) => {
   }
 };
 
-// Rapport HTML global du Projet
+
 export const generateProjectReport = async (req, res, next) => {
   try {
     const { projectId } = req.params;

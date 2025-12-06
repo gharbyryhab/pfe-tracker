@@ -26,7 +26,7 @@ mongoose
 app.use(cors());
 app.use(express.json());
 
-// AJOUT DES ROUTES
+
 app.use("/api/users", userRouter);
 app.use("/api/projects", projectRouter);
 app.use("/api/sprints", sprintRouter);
