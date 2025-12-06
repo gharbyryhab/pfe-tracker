@@ -19,10 +19,10 @@ const swaggerOptions = {
 
 const swaggerSpec = swaggerJsdoc(swaggerOptions);
 
-// Swagger Docs
+
 router.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
-// Route pour générer le rapport HTML de suivi par sprint
+
 /**
  * @swagger
  * /api/reports/sprint/{sprintId}:
@@ -51,7 +51,7 @@ router.get("/sprint/:sprintId", async (req, res, next) => {
   }
 });
 
-// Route pour générer le rapport global du projet
+
 /**
  * @swagger
  * /api/reports/project/{projectId}:
