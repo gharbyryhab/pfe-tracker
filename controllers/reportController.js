@@ -1,26 +1,27 @@
-import mongoose from "mongoose";
-import Sprint from "../models/sprintModel.js";  // Assurez-vous que ce modèle existe
-import Task from "../models/taskModel.js";    // Assurez-vous que ce modèle existe
+import { Sprint } from "../models/Sprint.js";
+import { UserStory } from "../models/UserStory.js";
+import Task from "../models/Task.js";
+import { Project } from "../models/Project.js"; 
 
-// Fonction pour générer le rapport HTML pour un sprint spécifique
+// Rapport HTML par Sprint
+
 export const generateSprintReport = async (req, res, next) => {
   try {
-    const sprintId = req.params.sprintId;
-    
-    // Récupérer le sprint depuis la base de données
-    const sprint = await Sprint.findById(sprintId).populate('tasks');
-    if (!sprint) {
-      return res.status(404).json({ message: "Sprint non trouvé" });
-    }
+    const { sprintId } = req.params;
 
-    // Générer le rapport HTML 
-    let htmlContent = `
+    const sprint = await Sprint.findById(sprintId);
+    if (!sprint) return res.status(404).send("Sprint introuvable");
+
+    const userStories = await UserStory.find({ sprintId: sprint._id });
+
+    const tasks = await Task.find({ userStory: { $in: userStories.map(us => us._id) } })
+                            .populate("assignedTo", "name email");
+
+    let html = `
       <html>
-        <head>
-          <title>Rapport de Sprint - ${sprint.name}</title>
-        </head>
+        <head><title>Rapport de Sprint - ${sprint.name}</title></head>
         <body>
-          <h1>Rapport de Sprint: ${sprint.name}</h1>
+          <h1>Rapport du Sprint : ${sprint.name}</h1>
           <h2>Progression des tâches</h2>
           <table border="1">
             <tr>
@@ -28,11 +29,11 @@ export const generateSprintReport = async (req, res, next) => {
               <th>Statut</th>
               <th>Responsable</th>
             </tr>
-            ${sprint.tasks.map(task => `
+            ${tasks.map(t => `
               <tr>
-                <td>${task.name}</td>
-                <td>${task.status}</td>
-                <td>${task.assignee}</td>
+                <td>${t.title}</td>
+                <td>${t.status}</td>
+                <td>${t.assignedTo?.name || "Non assigné"}</td>
               </tr>
             `).join('')}
           </table>
@@ -40,63 +41,65 @@ export const generateSprintReport = async (req, res, next) => {
       </html>
     `;
 
-    // Envoyer le rapport HTML en réponse
-    res.send(htmlContent);
+    res.send(html);
+
   } catch (err) {
-    console.error(err);
-    next(err);  
+    next(err);
   }
 };
 
-// Fonction pour générer le rapport HTML global du projet
+// Rapport HTML global du Projet
 export const generateProjectReport = async (req, res, next) => {
   try {
-    const projectId = req.params.projectId;
-    
-    // Récupérer tous les sprints du projet
-    const sprints = await Sprint.find({ project: projectId }).populate('tasks');
-    if (sprints.length === 0) {
-      return res.status(404).json({ message: "Aucun sprint trouvé pour ce projet" });
-    }
+    const { projectId } = req.params;
 
-    // Générer le rapport HTML global du projet
+    const project = await Project.findById(projectId);
+    if (!project) return res.status(404).send("Projet introuvable");
+
+    const sprints = await Sprint.find({ projectId });
+
     let htmlContent = `
       <html>
-        <head>
-          <title>Rapport Global du Projet</title>
-        </head>
+        <head><title>Rapport global du projet - ${project.title}</title></head>
         <body>
-          <h1>Rapport Global du Projet</h1>
-          <h2>Sprints :</h2>
-          <ul>
-            ${sprints.map(sprint => `
-              <li>
-                <h3>${sprint.name}</h3>
-                <table border="1">
-                  <tr>
-                    <th>Tâche</th>
-                    <th>Statut</th>
-                    <th>Responsable</th>
-                  </tr>
-                  ${sprint.tasks.map(task => `
-                    <tr>
-                      <td>${task.name}</td>
-                      <td>${task.status}</td>
-                      <td>${task.assignee}</td>
-                    </tr>
-                  `).join('')}
-                </table>
-              </li>
-            `).join('')}
-          </ul>
-        </body>
-      </html>
+          <h1>Rapport global du projet : ${project.title}</h1>
     `;
 
-    // Envoyer le rapport HTML en réponse
+    for (const sprint of sprints) {
+      htmlContent += `<h2>${sprint.name}</h2>`;
+
+      const userStories = await UserStory.find({ sprintId: sprint._id });
+
+      for (const us of userStories) {
+        const tasks = await Task.find({ userStory: us._id })
+                                .populate("assignedTo", "name email");
+
+        htmlContent += `
+          <h3>User Story: ${us.title}</h3>
+          <p>${us.description || ""}</p>
+          <table border="1">
+            <tr>
+              <th>Tâche</th>
+              <th>Statut</th>
+              <th>Responsable</th>
+            </tr>
+            ${tasks.map(t => `
+              <tr>
+                <td>${t.title}</td>
+                <td>${t.status}</td>
+                <td>${t.assignedTo?.name || "Non assigné"}</td>
+              </tr>
+            `).join('')}
+          </table>
+        `;
+      }
+    }
+
+    htmlContent += `</body></html>`;
+
     res.send(htmlContent);
+
   } catch (err) {
-    console.error(err);
-    next(err); 
+    next(err);
   }
 };
