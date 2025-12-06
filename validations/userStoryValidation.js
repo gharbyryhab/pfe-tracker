@@ -6,7 +6,7 @@ export const createUserStorySchema = Joi.object({
   priority: Joi.string().valid("LOW", "MEDIUM", "HIGH").default("LOW"),
   startDate: Joi.date().optional(),
   endDate: Joi.date().optional(),
-  sprintId: Joi.string().optional(), 
+  sprintId: Joi.string().optional(),
 });
 
 export const updateUserStorySchema = Joi.object({
@@ -15,6 +15,5 @@ export const updateUserStorySchema = Joi.object({
   priority: Joi.string().valid("LOW", "MEDIUM", "HIGH").optional(),
   startDate: Joi.date().optional(),
   endDate: Joi.date().optional(),
-  status: Joi.string().optional(),
   sprintId: Joi.string().optional(),
 });

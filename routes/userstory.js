@@ -6,6 +6,7 @@ import {
   updateUserStorySchema,
 } from "../validations/userStoryValidation.js";
 import Joi from "joi";
+
 export const router = express.Router();
 
 /**
@@ -21,6 +22,17 @@ export const router = express.Router();
  *   post:
  *     summary: Create a new user story
  *     tags: [UserStories]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *     responses:
+ *       201:
+ *         description: User story created successfully
+ *       400:
+ *         description: Validation error
  */
 router.post(
   "/",
@@ -30,12 +42,32 @@ router.post(
 
 /**
  * @swagger
- * /api/userstories:
+ * /api/userstories/project/sprint/{sprintId}:
  *   get:
- *     summary: Get all user stories
+ *     summary: Get user stories by sprint ID
  *     tags: [UserStories]
+ *     parameters:
+ *       - in: path
+ *         name: sprintId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Sprint ID
+ *     responses:
+ *       200:
+ *         description: List of user stories for the sprint
+ *       404:
+ *         description: Sprint not found
  */
-router.get("/", userStoryController.getAllUserStories);
+router.get(
+  "/project/sprint/:sprintId",
+  validate({
+    params: Joi.object({
+      sprintId: Joi.string().required(),
+    }),
+  }),
+  userStoryController.getUserStoriesBySprint
+);
 
 /**
  * @swagger
@@ -43,10 +75,26 @@ router.get("/", userStoryController.getAllUserStories);
  *   get:
  *     summary: Get a user story by ID
  *     tags: [UserStories]
+ *     parameters:
+ *       - in: path
+ *         name: userStoryId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: User story ID
+ *     responses:
+ *       200:
+ *         description: User story found
+ *       404:
+ *         description: User story not found
  */
 router.get(
   "/:userStoryId",
-  validate({ params: Joi.object({ userStoryId: Joi.string().required() }) }),
+  validate({
+    params: Joi.object({
+      userStoryId: Joi.string().required(),
+    }),
+  }),
   userStoryController.getUserStoryById
 );
 
@@ -56,6 +104,24 @@ router.get(
  *   put:
  *     summary: Update a user story
  *     tags: [UserStories]
+ *     parameters:
+ *       - in: path
+ *         name: userStoryId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: User story ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *     responses:
+ *       200:
+ *         description: User story updated successfully
+ *       404:
+ *         description: User story not found
  */
 router.put(
   "/:userStoryId",
@@ -72,9 +138,25 @@ router.put(
  *   delete:
  *     summary: Delete a user story
  *     tags: [UserStories]
+ *     parameters:
+ *       - in: path
+ *         name: userStoryId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: User story ID
+ *     responses:
+ *       200:
+ *         description: User story deleted successfully
+ *       404:
+ *         description: User story not found
  */
 router.delete(
   "/:userStoryId",
-  validate({ params: Joi.object({ userStoryId: Joi.string().required() }) }),
+  validate({
+    params: Joi.object({
+      userStoryId: Joi.string().required(),
+    }),
+  }),
   userStoryController.deleteUserStory
 );
