@@ -10,14 +10,6 @@ export const createUserStory = async (req, res, next) => {
   }
 };
 
-export const getAllUserStories = async (req, res, next) => {
-  try {
-    const models = await UserStory.find().populate("sprintId");
-    res.status(200).json({ models });
-  } catch (e) {
-    next(e);
-  }
-};
 
 export const getUserStoryById = async (req, res, next) => {
   try {
@@ -53,6 +45,19 @@ export const deleteUserStory = async (req, res, next) => {
     if (!model) throw new NotFoundError("UserStory");
 
     res.status(200).json({ message: "User Story deleted successfully" });
+  } catch (e) {
+    next(e);
+  }
+};
+
+
+export const getUserStoriesBySprint = async (req, res, next) => {
+  try {
+    const models = await UserStory.find({
+      sprintId: req.params.sprintId,
+    }).populate("sprintId");
+
+    res.status(200).json({ models });
   } catch (e) {
     next(e);
   }

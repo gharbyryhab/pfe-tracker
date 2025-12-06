@@ -6,7 +6,6 @@ const userStorySchema = new mongoose.Schema({
   priority: { type: String, enum: ["LOW", "MEDIUM", "HIGH"], default: "LOW" },
   startDate: { type: Date },
   endDate: { type: Date },
-  status: { type: String, default: "TODO" },
   sprintId: { type: mongoose.Schema.Types.ObjectId, ref: "Sprint" },
 });
 
