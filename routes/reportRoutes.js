@@ -45,7 +45,7 @@ router.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
  */
 router.get("/sprint/:sprintId", async (req, res, next) => {
   try {
-    await generateSprintReport(req, res);
+    await generateSprintReport(req, res , next);
   } catch (e) {
     next(e);
   }
@@ -74,7 +74,7 @@ router.get("/sprint/:sprintId", async (req, res, next) => {
  */
 router.get("/project/:projectId", async (req, res, next) => {
   try {
-    await generateProjectReport(req, res);
+    await generateProjectReport(req, res , next );
   } catch (e) {
     next(e);
   }
