@@ -11,12 +11,11 @@ import { router as userRouter } from "./routes/user.js";
 import { router as projectRouter } from "./routes/project.js";
 import { router as sprintRouter } from "./routes/sprint.js";
 import { router as reportVersionRouter } from "./routes/reportVersion.js";
-import taskRoutes from "./routes/taskRoutes.js"; // AJOUT DES ROUTES TASKS (TEAM C)
+import taskRoutes from "./routes/taskRoutes.js";
 import meetingRoutes from "./routes/meetingRoutes.js";
 import validationRoutes from "./routes/validationRoutes.js";
-
-//TEAM A
 import { router as dashboardRouter } from "./routes/dashboard.js";
+import { router as reportRouter } from "./routes/reportRoutes.js"; 
 
 mongoose
   mongoose.connect(process.env.MONGO_URI)
@@ -32,12 +31,11 @@ app.use("/api/projects", projectRouter);
 app.use("/api/sprints", sprintRouter);
 app.use("/api/userstories", userStoryRouter);
 app.use("/api/report-versions", reportVersionRouter);
-app.use("/api/tasks", taskRoutes); // AJOUT DE LA ROUTE TASKS (TEAM C)
+app.use("/api/tasks", taskRoutes);
 app.use("/api/meetings", meetingRoutes);
 app.use("/api/validations", validationRoutes);
-
-//TEAM A
 app.use("/api/dashboard", dashboardRouter);
+app.use("/api/reports", reportRouter);
 
 import { swaggerUiMiddleware, swaggerSpec } from "./config/swagger.js";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler.js";
