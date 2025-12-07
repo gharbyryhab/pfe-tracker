@@ -110,7 +110,7 @@ router.put(
  *     security:
  *       - bearerAuth: []
  */
-router.get("/", loggedMiddleware, isStudent, projectController.findAllProjects);
+router.get("/", loggedMiddleware, projectController.findAllProjects);
 
 /**
  * @swagger
