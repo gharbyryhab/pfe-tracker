@@ -1,12 +1,12 @@
 import express from "express";
 import * as validationController from "../controllers/validationController.js";
 import { validate } from "../middlewares/validate.js";
-import { loggedMiddleware, isAcademicSupervisor } from "../middlewares/auth.js";
+import { loggedMiddleware, isAcademicSupervisor, isCompanySupervisor } from "../middlewares/auth.js";
 import {
   validateEntitySchema,
   validationIdParamSchema,
   studentIdParamSchema,
-  projectIdParamSchema,
+  validateTaskByCompanySchema
 } from "../validations/validationValidation.js";
 
 export const router = express.Router();
@@ -143,6 +143,80 @@ router.post(
 
 /**
  * @swagger
+ * /api/validations/company:
+ *   post:
+ *     summary: Valider une tâche par un superviseur d'entreprise
+ *     tags: [Validations]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - isValid
+ *               - taskId
+ *             properties:
+ *               isValid:
+ *                 type: boolean
+ *                 example: true
+ *               comment:
+ *                 type: string
+ *                 example: "Tâche réalisée selon les spécifications"
+ *               taskId:
+ *                 type: string
+ *                 required: true
+ *                 example: "673dd1c4d9a3c799d889152b"
+ *               studentId:
+ *                 type: string
+ *                 example: "673bb2d1e1cb914b88f2c7fd"
+ *     responses:
+ *       200:
+ *         description: Tâche validée avec succès par le superviseur d'entreprise
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 model:
+ *                   type: object
+ *                   properties:
+ *                     validation:
+ *                       $ref: '#/components/schemas/Validation'
+ *                     task:
+ *                       type: object
+ *                       properties:
+ *                         _id:
+ *                           type: string
+ *                         title:
+ *                           type: string
+ *                         isValidated:
+ *                           type: boolean
+ *                         companySupervisorId:
+ *                           type: string
+ *                         validationDate:
+ *                           type: string
+ *                           format: date-time
+ *                 message:
+ *                   type: string
+ *                   example: "Tâche validée par le superviseur d'entreprise avec succès"
+ *       403:
+ *         description: Accès refusé - Superviseur d'entreprise requis
+ *       404:
+ *         description: Tâche non trouvée
+ */
+router.post(
+  "/company",
+  loggedMiddleware,
+  isCompanySupervisor,
+  validate({ body: validateTaskByCompanySchema }),
+  validationController.validateTaskByCompany
+);
+
+/**
+ * @swagger
  * /api/validations/student/{studentId}:
  *   get:
  *     summary: Obtenir toutes les validations d'un étudiant
@@ -173,31 +247,6 @@ router.get(
   loggedMiddleware,
   validate({ params: studentIdParamSchema }),
   validationController.getValidationsByStudent
-);
-
-/**
- * @swagger
- * /api/validations/project/{projectId}:
- *   get:
- *     summary: Obtenir toutes les validations d'un projet
- *     tags: [Validations]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: path
- *         name: projectId
- *         required: true
- *         schema:
- *           type: string
- *     responses:
- *       200:
- *         description: Liste des validations
- */
-router.get(
-  "/project/:projectId",
-  loggedMiddleware,
-  validate({ params: projectIdParamSchema }),
-  validationController.getValidationsByProject
 );
 
 /**

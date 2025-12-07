@@ -11,8 +11,11 @@ const validationSchema = new mongoose.Schema({
   },
   academicSupervisorId: { 
     type: mongoose.Schema.Types.ObjectId, 
-    ref: "User", 
-    required: true 
+    ref: "User" 
+  },
+  companySupervisorId: { 
+    type: mongoose.Schema.Types.ObjectId, 
+    ref: "User" 
   },
   studentId: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
   meetingId: { 
