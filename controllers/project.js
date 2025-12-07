@@ -46,7 +46,18 @@ export const updateProject = async (req, res, next) => {
 
 export const findAllProjects = async (req, res, next) => {
   try {
-    const models = await Project.find();
+    const { userId, role } = req.auth || {};
+    let filter = {};
+
+    if (role === "student") {
+      filter = { studentId: userId };
+    } else if (role === "academic_supervisor") {
+      filter = { academicSupervisorId: userId };
+    } else if (role === "company_supervisor") {
+      filter = { companySupervisorId: userId };
+    }
+
+    const models = await Project.find(filter);
     res.status(200).json({ models });
   } catch (e) {
     next(e);
