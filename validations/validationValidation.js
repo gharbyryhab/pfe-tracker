@@ -14,6 +14,13 @@ export const validateEntitySchema = Joi.object({
   meetingId: Joi.string().hex().length(24).optional().allow(null)
 }).xor('taskId', 'reportVersionId');
 
+export const validateTaskByCompanySchema = Joi.object({
+  isValid: Joi.boolean().required(),
+  comment: Joi.string().optional().allow(''),
+  taskId: Joi.string().required(),
+  studentId: Joi.string().optional(),
+});
+
 export const validationIdParamSchema = Joi.object({
   validationId: Joi.string().hex().length(24).required().messages({
     'any.required': "L'ID de validation est requis"
@@ -26,8 +33,3 @@ export const studentIdParamSchema = Joi.object({
   })
 });
 
-export const projectIdParamSchema = Joi.object({
-  projectId: Joi.string().hex().length(24).required().messages({
-    'any.required': "L'ID du projet est requis"
-  })
-});

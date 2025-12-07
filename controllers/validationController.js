@@ -7,6 +7,7 @@ import { Log } from "../models/Log.js";
 export const validateEntity = async (req, res) => {
   try {
     const { isValid, comment, taskId, reportVersionId, studentId, meetingId } = req.body;
+    const academicSupervisorId = req.auth.userId;
 
     let meeting = null;
     
@@ -17,7 +18,7 @@ export const validateEntity = async (req, res) => {
       }
 
       meeting.isContentValidated = isValid;
-      meeting.academicSupervisorId = req.auth.userId;
+      meeting.academicSupervisorId =academicSupervisorId;
       meeting.validationDate = new Date();
       await meeting.save();
     }
@@ -32,7 +33,18 @@ export const validateEntity = async (req, res) => {
       }
 
       task.isValidated = isValid;
-      await task.save();
+
+      // Add status history entry
+    task.statusHistory.push({
+      fromStatus: task.status,
+      toStatus: task.status, // Status remains same, only validation changes
+      changedBy: academicSupervisorId,
+      reason: isValid 
+        ? "Validé par le superviseur academique" 
+        : "Invalidé par le superviseur academique"
+    });
+    
+    await task.save();
 
       validatedEntity = task;
 
@@ -40,7 +52,7 @@ export const validateEntity = async (req, res) => {
         status: isValid,
         comment,
         taskId,
-        academicSupervisorId: req.auth.userId,
+        academicSupervisorId: academicSupervisorId,
         studentId,
         meetingId: meetingId || null
       });
@@ -60,7 +72,7 @@ export const validateEntity = async (req, res) => {
         status: isValid,
         comment,
         reportVersionId,
-        academicSupervisorId: req.auth.userId,
+        academicSupervisorId: academicSupervisorId,
         studentId,
         meetingId: meetingId || null
       });
@@ -101,56 +113,99 @@ export const validateEntity = async (req, res) => {
   }
 };
 
+export const validateTaskByCompany = async (req, res) => {
+  try {
+    const { isValid, comment, taskId, studentId } = req.body;
+    const companySupervisorId = req.auth.userId;
+
+    // Validate required fields
+    if (!taskId) {
+      return res.status(400).json({ 
+        message: "L'ID de la tâche est requis" 
+      });
+    }
+
+    // Find and validate the task
+    const task = await Task.findById(taskId);
+    if (!task) {
+      return res.status(404).json({ message: "Tâche non trouvée" });
+    }
+
+    // Update task with company supervisor validation
+    task.isValidated = isValid;
+    task.companySupervisorId = companySupervisorId;
+    task.validationDate = new Date();
+    
+    // Add status history entry
+    task.statusHistory.push({
+      fromStatus: task.status,
+      toStatus: task.status, // Status remains same, only validation changes
+      changedBy: companySupervisorId,
+      reason: isValid 
+        ? "Validé par le superviseur d'entreprise" 
+        : "Invalidé par le superviseur d'entreprise"
+    });
+    
+    await task.save();
+
+    // Create validation record
+    const validationRecord = new Validation({
+      status: isValid,
+      comment,
+      taskId,
+      companySupervisorId,
+      studentId: studentId 
+    });
+
+    await validationRecord.save();
+
+    // Add validation to task's validations array
+    await Task.findByIdAndUpdate(taskId, {
+      $push: { validations: validationRecord._id }
+    });
+
+    // Log the validation
+    await Log.create({
+      eventType: "VALIDATION",
+      description: `Tâche "${task.title}" ${isValid ? 'validée' : 'invalidée'} par le superviseur d'entreprise`,
+      projectId: task.projectId || null,
+      userId: companySupervisorId
+    });
+
+    res.json({
+      model: {
+        validation: validationRecord,
+        task: {
+          _id: task._id,
+          title: task.title,
+          isValidated: task.isValidated,
+          companySupervisorId: task.companySupervisorId,
+          validationDate: task.validationDate
+        }
+      },
+      message: `Tâche ${isValid ? 'validée' : 'invalidée'} par le superviseur d'entreprise avec succès`
+    });
+
+  } catch (error) {
+    res.status(500).json({ 
+      message: "Erreur lors de la validation par le superviseur d'entreprise", 
+      error: error.message 
+    });
+  }
+};
+
 export const getValidationsByStudent = async (req, res) => {
   try {
     const validations = await Validation.find({ studentId: req.params.studentId })
       .populate('taskId', 'title description status isValidated')
       .populate('reportVersionId', 'title versionNumber isValidated')
       .populate('academicSupervisorId', 'name email')
+      .populate('companySupervisorId', 'name email')
       .populate('meetingId', 'subject date isContentValidated')
       .populate('studentId', 'name email')
       .sort({ validationDate: -1 });
 
     res.json({ model: validations });
-  } catch (error) {
-    res.status(500).json({ 
-      message: "Erreur lors de la récupération des validations", 
-      error: error.message 
-    });
-  }
-};
-
-export const getValidationsByProject = async (req, res) => {
-  try {
-    const { projectId } = req.params;
-
-    const taskValidations = await Validation.find()
-      .populate({
-        path: 'taskId',
-        match: { projectId: projectId },
-        select: 'title description status isValidated projectId'
-      })
-      .populate('academicSupervisorId', 'name email')
-      .populate('meetingId', 'subject date isContentValidated')
-      .populate('studentId', 'name email');
-
-    const reportValidations = await Validation.find()
-      .populate({
-        path: 'reportVersionId',
-        match: { projectId: projectId },
-        select: 'title versionNumber isValidated projectId'
-      })
-      .populate('academicSupervisorId', 'name email')
-      .populate('meetingId', 'subject date isContentValidated')
-      .populate('studentId', 'name email');
-
-    const filteredTaskValidations = taskValidations.filter(v => v.taskId !== null);
-    const filteredReportValidations = reportValidations.filter(v => v.reportVersionId !== null);
-
-    const allValidations = [...filteredTaskValidations, ...filteredReportValidations]
-      .sort((a, b) => new Date(b.validationDate) - new Date(a.validationDate));
-
-    res.json({ model: allValidations });
   } catch (error) {
     res.status(500).json({ 
       message: "Erreur lors de la récupération des validations", 
@@ -165,6 +220,7 @@ export const getValidationById = async (req, res) => {
       .populate('taskId', 'title description status isValidated')
       .populate('reportVersionId', 'title versionNumber isValidated')
       .populate('academicSupervisorId', 'name email')
+      .populate('companySupervisorId', 'name email')
       .populate('meetingId', 'subject date agenda isContentValidated')
       .populate('studentId', 'name email');
 
