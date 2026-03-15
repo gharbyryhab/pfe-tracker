@@ -6,6 +6,7 @@ import {
   updateUserStorySchema,
 } from "../validations/userStoryValidation.js";
 import Joi from "joi";
+import { isStudent, loggedMiddleware } from "../middlewares/auth.js";
 
 export const router = express.Router();
 
@@ -36,6 +37,8 @@ export const router = express.Router();
  */
 router.post(
   "/",
+    loggedMiddleware,
+    isStudent,
   validate({ body: createUserStorySchema }),
   userStoryController.createUserStory
 );
@@ -61,6 +64,8 @@ router.post(
  */
 router.get(
   "/project/sprint/:sprintId",
+    loggedMiddleware,
+    isStudent,
   validate({
     params: Joi.object({
       sprintId: Joi.string().required(),
@@ -90,6 +95,8 @@ router.get(
  */
 router.get(
   "/:userStoryId",
+    loggedMiddleware,
+    isStudent,
   validate({
     params: Joi.object({
       userStoryId: Joi.string().required(),
@@ -125,6 +132,8 @@ router.get(
  */
 router.put(
   "/:userStoryId",
+    loggedMiddleware,
+    isStudent,
   validate({
     params: Joi.object({ userStoryId: Joi.string().required() }),
     body: updateUserStorySchema,
@@ -153,6 +162,8 @@ router.put(
  */
 router.delete(
   "/:userStoryId",
+    loggedMiddleware,
+    isStudent,
   validate({
     params: Joi.object({
       userStoryId: Joi.string().required(),
