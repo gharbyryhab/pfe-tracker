@@ -1,8 +1,40 @@
 import { Project } from "../models/Project.js";
-import { NotFoundError } from "../middlewares/errorHandler.js";
+import { User } from "../models/User.js";
+import {
+  NotFoundError,
+  ConflictError,
+  ForbiddenError,
+} from "../middlewares/errorHandler.js";
 
 export const createProject = async (req, res, next) => {
   try {
+    const existingProject = await Project.findOne({ studentId: req.auth.userId });
+    if (existingProject) {
+      throw new ConflictError("Student already has a project");
+    }
+
+    const supervisorChecks = [];
+    if (req.body.academicSupervisorId) {
+      supervisorChecks.push(
+        User.findById(req.body.academicSupervisorId).then((u) =>
+          u ? null : "Academic supervisor"
+        )
+      );
+    }
+    if (req.body.companySupervisorId) {
+      supervisorChecks.push(
+        User.findById(req.body.companySupervisorId).then((u) =>
+          u ? null : "Company supervisor"
+        )
+      );
+    }
+
+    if (supervisorChecks.length > 0) {
+      const results = await Promise.all(supervisorChecks);
+      const notFound = results.find((r) => r !== null);
+      if (notFound) throw new NotFoundError(notFound);
+    }
+
     const model = await Project.create({
       title: req.body.title,
       description: req.body.description,
@@ -18,6 +50,28 @@ export const createProject = async (req, res, next) => {
 
 export const updateProject = async (req, res, next) => {
   try {
+    const supervisorChecks = [];
+    if (req.body.academicSupervisorId !== undefined) {
+      supervisorChecks.push(
+        User.findById(req.body.academicSupervisorId).then((u) =>
+          u ? null : "Academic supervisor"
+        )
+      );
+    }
+    if (req.body.companySupervisorId !== undefined) {
+      supervisorChecks.push(
+        User.findById(req.body.companySupervisorId).then((u) =>
+          u ? null : "Company supervisor"
+        )
+      );
+    }
+
+    if (supervisorChecks.length > 0) {
+      const results = await Promise.all(supervisorChecks);
+      const notFound = results.find((r) => r !== null);
+      if (notFound) throw new NotFoundError(notFound);
+    }
+
     const updates = {
       title: req.body.title,
       description: req.body.description,
@@ -64,10 +118,22 @@ export const findAllProjects = async (req, res, next) => {
   }
 };
 
+const hasProjectAccess = (model, userId) => {
+  const uid = userId?.toString();
+  return (
+    model.studentId?.toString() === uid ||
+    model.academicSupervisorId?.toString() === uid ||
+    model.companySupervisorId?.toString() === uid
+  );
+};
+
 export const findProjectById = async (req, res, next) => {
   try {
     const model = await Project.findById(req.params.projectId);
     if (!model) throw new NotFoundError("Project");
+    if (!hasProjectAccess(model, req.auth.userId)) {
+      throw new ForbiddenError("Access denied");
+    }
     res.status(200).json({ model });
   } catch (e) {
     next(e);
@@ -76,8 +142,12 @@ export const findProjectById = async (req, res, next) => {
 
 export const deleteProject = async (req, res, next) => {
   try {
-    const model = await Project.findByIdAndDelete(req.params.projectId);
+    const model = await Project.findById(req.params.projectId);
     if (!model) throw new NotFoundError("Project");
+    if (!hasProjectAccess(model, req.auth.userId)) {
+      throw new ForbiddenError("Access denied");
+    }
+    await Project.findByIdAndDelete(req.params.projectId);
     res.status(200).json({ message: "Project deleted successfully" });
   } catch (e) {
     next(e);

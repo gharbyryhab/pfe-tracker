@@ -1,8 +1,16 @@
 import { Sprint } from "../models/Sprint.js";
+import { Project } from "../models/Project.js";
 import { NotFoundError } from "../middlewares/errorHandler.js";
 
 export const createSprint = async (req, res, next) => {
   try {
+    const project = await Project.findById(req.body.projectId);
+    if (!project) throw new NotFoundError("Project");
+
+    if (project.studentId.toString() !== req.auth.userId.toString()) {
+      return res.status(403).json({ message: "Unauthorized access" });
+    }
+
     const model = await Sprint.create({
       name: req.body.name,
       description: req.body.description,
@@ -79,10 +87,7 @@ export const getSprintsByProjectId = async (req, res, next) => {
 
     const models = await Sprint.find({ projectId });
 
-    if (!models || models.length === 0)
-      throw new NotFoundError("No sprints found for this project");
-
-    res.status(200).json({ models });
+    res.status(200).json({ models: models || [] });
   } catch (e) {
     next(e);
   }
