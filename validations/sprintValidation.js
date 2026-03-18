@@ -19,7 +19,7 @@ export const updateSprintSchema = Joi.object({
   description: Joi.string().trim().allow(""),
   startDate: Joi.date(),
   endDate: Joi.date().greater(Joi.ref("startDate")),
-  projectId: Joi.string().hex().length(24),
+  projectId: Joi.string().hex().length(24).required(),
 }).min(1);
 
 // -----------------------------

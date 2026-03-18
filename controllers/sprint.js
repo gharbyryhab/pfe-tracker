@@ -1,8 +1,13 @@
 import { Sprint } from "../models/Sprint.js";
+import { Project } from "../models/Project.js";
 import { NotFoundError } from "../middlewares/errorHandler.js";
 
 export const createSprint = async (req, res, next) => {
   try {
+    // Vérification que le projet existe
+    const project = await Project.findById(req.body.projectId);
+    if (!project) throw new NotFoundError("Project");
+
     const model = await Sprint.create({
       name: req.body.name,
       description: req.body.description,
@@ -19,6 +24,12 @@ export const createSprint = async (req, res, next) => {
 
 export const updateSprint = async (req, res, next) => {
   try {
+    // Vérification que le projet existe si projectId est fourni
+    if (req.body.projectId) {
+      const project = await Project.findById(req.body.projectId);
+      if (!project) throw new NotFoundError("Project");
+    }
+
     const updates = {
       name: req.body.name,
       description: req.body.description,

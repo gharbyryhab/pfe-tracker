@@ -5,7 +5,11 @@ const sprintSchema = new mongoose.Schema({
   description: { type: String },
   startDate: { type: Date },
   endDate: { type: Date },
-  projectId: { type: mongoose.Schema.Types.ObjectId, ref: "Project" },
+  projectId: {
+  type: mongoose.Schema.Types.ObjectId,
+  ref: "Project",
+  required: true,   
+},
 });
 
 export const Sprint = mongoose.model("Sprint", sprintSchema);
