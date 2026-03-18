@@ -32,7 +32,14 @@ export const validate = (schemaObj = {}) => {
           };
         }
 
-        req[partName] = value;
+        // req.query and req.params can be read-only in Express 5, mutate in place
+        if (partName === "query" || partName === "params") {
+          const target = req[partName];
+          Object.keys(target).forEach((k) => delete target[k]);
+          Object.assign(target, value);
+        } else {
+          req[partName] = value;
+        }
       };
 
       // Validate request parts

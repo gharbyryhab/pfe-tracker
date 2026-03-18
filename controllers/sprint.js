@@ -90,10 +90,7 @@ export const getSprintsByProjectId = async (req, res, next) => {
 
     const models = await Sprint.find({ projectId });
 
-    if (!models || models.length === 0)
-      throw new NotFoundError("No sprints found for this project");
-
-    res.status(200).json({ models });
+    res.status(200).json({ models: models || [] });
   } catch (e) {
     next(e);
   }
