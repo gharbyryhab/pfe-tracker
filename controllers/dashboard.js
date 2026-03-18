@@ -3,221 +3,479 @@ import mongoose from "mongoose";
 import { Meeting } from "../models/Meeting.js";
 import { ReportVersion } from "../models/ReportVersion.js";
 import { Validation } from "../models/Validation.js";
+import { Project } from "../models/Project.js";
 import Task from "../models/Task.js";
 import { Sprint } from "../models/Sprint.js";
 import { UserStory } from "../models/UserStory.js";
 
-
 const makeEvent = (type, date, data) => ({ type, date, data });
 
+/**
+ * Construit les événements du journal pour une liste de projets
+ */
+async function buildJournalEvents(projectIds, month, year) {
+  const pids = projectIds.map((id) =>
+    typeof id === "string" ? new mongoose.Types.ObjectId(id) : id
+  );
 
-export const getTimeline = async (req, res, next) => {
-  const { projectId } = req.params;
+  let dateFilter = {};
+  if (month && year) {
+    const m = parseInt(month, 10);
+    const y = parseInt(year, 10);
+    if (!isNaN(m) && !isNaN(y) && m >= 1 && m <= 12) {
+      const start = new Date(y, m - 1, 1);
+      const end = new Date(y, m, 0, 23, 59, 59, 999);
+      dateFilter = { $gte: start, $lte: end };
+    }
+  }
+
+  const sprints = await Sprint.find({ projectId: { $in: pids } })
+    .select("_id")
+    .lean();
+  const sprintIds = sprints.map((s) => s._id);
+  const userStories = await UserStory.find({ sprintId: { $in: sprintIds } })
+    .select("_id title sprintId")
+    .lean();
+  const userStoryIds = userStories.map((u) => u._id);
+  const tasks = await Task.find({ userStory: { $in: userStoryIds } })
+    .select("_id title status statusHistory assignedTo userStory")
+    .lean();
+  const taskIds = tasks.map((t) => t._id);
+
+  let meetingQuery = { projectId: { $in: pids } };
+  if (Object.keys(dateFilter).length) meetingQuery.date = dateFilter;
+  const meetings = await Meeting.find(meetingQuery)
+    .select("date subject agenda meetingSummary taskId reportVersionId projectId")
+    .lean();
+
+  let reportQuery = { projectId: { $in: pids } };
+  if (Object.keys(dateFilter).length)
+    reportQuery.submissionDate = dateFilter;
+  const reports = await ReportVersion.find(reportQuery)
+    .select("submissionDate title fileName versionNumber path projectId")
+    .lean();
+
+  const validations = await Validation.find({ taskId: { $in: taskIds } })
+    .select(
+      "status validationDate comment taskId academicSupervisorId companySupervisorId studentId"
+    )
+    .lean();
+
+  const events = [];
+
+  meetings.forEach((m) => {
+    const d = m.date || m._id.getTimestamp?.() || new Date();
+    events.push(
+      makeEvent("meeting", d, {
+        projectId: m.projectId,
+        meetingId: m._id,
+        subject: m.subject,
+        agenda: m.agenda,
+        meetingSummary: m.meetingSummary,
+        taskId: m.taskId,
+        reportVersionId: m.reportVersionId,
+      })
+    );
+  });
+
+  reports.forEach((r) => {
+    const d = r.submissionDate || new Date();
+    events.push(
+      makeEvent("report", d, {
+        projectId: r.projectId,
+        reportId: r._id,
+        title: r.title,
+        fileName: r.fileName,
+        versionNumber: r.versionNumber,
+        path: r.path,
+      })
+    );
+  });
+
+  tasks.forEach((t) => {
+    if (Array.isArray(t.statusHistory)) {
+      t.statusHistory.forEach((h) => {
+        const d = h.changedAt || new Date();
+        if (Object.keys(dateFilter).length) {
+          const dObj = new Date(d);
+          if (dObj < dateFilter.$gte || dObj > dateFilter.$lte) return;
+        }
+        events.push(
+          makeEvent("status_change", d, {
+            taskId: t._id,
+            taskTitle: t.title,
+            fromStatus: h.fromStatus,
+            toStatus: h.toStatus,
+            changedBy: h.changedBy,
+            reason: h.reason,
+          })
+        );
+      });
+    }
+  });
+
+  validations.forEach((v) => {
+    const d = v.validationDate || new Date();
+    if (Object.keys(dateFilter).length) {
+      const dObj = new Date(d);
+      if (dObj < dateFilter.$gte || dObj > dateFilter.$lte) return;
+    }
+    events.push(
+      makeEvent("validation", d, {
+        validationId: v._id,
+        taskId: v.taskId,
+        supervisorId: v.academicSupervisorId || v.companySupervisorId,
+        studentId: v.studentId,
+        status: v.status,
+        comment: v.comment,
+      })
+    );
+  });
+
+  events.sort((a, b) => new Date(a.date) - new Date(b.date));
+  return events;
+}
+
+/**
+ * Liste des projets selon le rôle :
+ * - Étudiant : son projet uniquement
+ * - Superviseur (académique ou entreprise) : tous les projets de ses étudiants
+ */
+export const getProjects = async (req, res, next) => {
+  const userId = req.auth.userId;
+  const role = req.auth.role;
 
   try {
-    // 1) fetch sprints for the project
-    const sprints = await Sprint.find({ projectId }).select("_id").lean();
+    let projects = [];
 
-    // 2) fetch user stories in those sprints
-    const sprintIds = sprints.map((s) => s._id);
-    const userStories = await UserStory.find({ sprintId: { $in: sprintIds } })
-      .select("_id title sprintId")
-      .lean();
+    if (role === "student") {
+      projects = await Project.find({ studentId: userId })
+        .populate("studentId", "name email")
+        .populate("academicSupervisorId", "name email")
+        .populate("companySupervisorId", "name email")
+        .lean();
+    } else if (role === "academic_supervisor") {
+      projects = await Project.find({ academicSupervisorId: userId })
+        .populate("studentId", "name email")
+        .populate("academicSupervisorId", "name email")
+        .populate("companySupervisorId", "name email")
+        .lean();
+    } else if (role === "company_supervisor") {
+      projects = await Project.find({ companySupervisorId: userId })
+        .populate("studentId", "name email")
+        .populate("academicSupervisorId", "name email")
+        .populate("companySupervisorId", "name email")
+        .lean();
+    }
 
-    const userStoryIds = userStories.map((u) => u._id);
-
-    // 3) fetch tasks for these user stories (only those tasks related to this project)
-    const tasks = await Task.find({ userStory: { $in: userStoryIds } })
-      .select("_id title status statusHistory assignedTo")
-      .lean();
-
-    // 4) Meetings (directly tied to project)
-    const meetings = await Meeting.find({ projectId })
-      .select("date subject agenda meetingSummary taskId reportVersionId")
-      .lean();
-
-    // 5) Report versions submitted for this project
-    const reports = await ReportVersion.find({ projectId })
-      .select("submissionDate title fileName versionNumber path")
-      .lean();
-
-    // 6) Validations tied to tasks in this project
-    const validations = await Validation.find({
-      taskId: { $in: tasks.map((t) => t._id) },
-    })
-      .select("status validationDate comment taskId supervisorId studentId")
-      .lean();
-
-    // Build timeline items
-    const events = [];
-
-    // Meetings -> normalize as MEETING
-    meetings.forEach((m) => {
-      events.push(
-        makeEvent("MEETING", m.date || m._id.getTimestamp?.() || new Date(), {
-          meetingId: m._id,
-          subject: m.subject,
-          agenda: m.agenda,
-          meetingSummary: m.meetingSummary,
-          taskId: m.taskId,
-          reportVersionId: m.reportVersionId,
-        })
-      );
-    });
-
-    // Report submissions -> REPORT_SUBMISSION
-    reports.forEach((r) => {
-      events.push(
-        makeEvent("REPORT_SUBMISSION", r.submissionDate || new Date(), {
-          reportId: r._id,
-          title: r.title,
-          fileName: r.fileName,
-          versionNumber: r.versionNumber,
-          path: r.path,
-        })
-      );
-    });
-
-    // Status changes from task.statusHistory -> STATUS_CHANGE
-    tasks.forEach((t) => {
-      if (Array.isArray(t.statusHistory)) {
-        t.statusHistory.forEach((h) => {
-          // fallback to changedAt or Date.now
-          const date =
-            h.changedAt || h.changedAt === 0 ? h.changedAt : new Date();
-          events.push(
-            makeEvent("STATUS_CHANGE", date, {
-              taskId: t._id,
-              taskTitle: t.title,
-              fromStatus: h.fromStatus,
-              toStatus: h.toStatus,
-              changedBy: h.changedBy,
-              reason: h.reason,
-            })
-          );
-        });
-      }
-    });
-
-    // Validations -> VALIDATION
-    validations.forEach((v) => {
-      events.push(
-        makeEvent("VALIDATION", v.validationDate || new Date(), {
-          validationId: v._id,
-          taskId: v.taskId,
-          supervisorId: v.supervisorId,
-          studentId: v.studentId,
-          status: v.status,
-          comment: v.comment,
-        })
-      );
-    });
-
-    // Sort events by date descending (newest first)
-    events.sort((a, b) => new Date(b.date) - new Date(a.date));
-
-    res.status(200).json({ timeline: events });
+    res.status(200).json({ projects });
   } catch (e) {
     next(e);
   }
 };
 
-
-export const getOverview = async (req, res, next) => {
-  const { projectId } = req.params;
+/**
+ * Journal chronologique : 4 types d'événements (meeting, report, status_change, validation)
+ * Filtré par mois, trié par date croissante (le plus ancien en premier).
+ * Étudiant : son projet | Superviseur : tous les projets de ses étudiants
+ * GET /journal?month=&year=&projectId= (projectId optionnel)
+ */
+export const getJournal = async (req, res, next) => {
+  const { month, year, projectId } = req.query;
+  const userId = req.auth.userId;
+  const role = req.auth.role;
 
   try {
-    // 1) get sprints for project
-    const sprints = await Sprint.find({ projectId }).select("_id name").lean();
+    let projectIds = [];
+
+    if (projectId) {
+      if (role === "student") {
+        const p = await Project.findOne({
+          _id: projectId,
+          studentId: userId,
+        }).lean();
+        if (!p) {
+          return res.status(403).json({ message: "Accès refusé à ce projet" });
+        }
+        projectIds = [projectId];
+      } else {
+        const p = await Project.findOne({
+          _id: projectId,
+          $or: [
+            { academicSupervisorId: userId },
+            { companySupervisorId: userId },
+          ],
+        }).lean();
+        if (!p) {
+          return res.status(403).json({ message: "Accès refusé à ce projet" });
+        }
+        projectIds = [projectId];
+      }
+    } else {
+      if (role === "student") {
+        const projects = await Project.find({ studentId: userId })
+          .select("_id")
+          .lean();
+        projectIds = projects.map((p) => p._id);
+      } else {
+        const projects = await Project.find({
+          $or: [
+            { academicSupervisorId: userId },
+            { companySupervisorId: userId },
+          ],
+        })
+          .select("_id")
+          .lean();
+        projectIds = projects.map((p) => p._id);
+      }
+    }
+
+    if (projectIds.length === 0) {
+      return res.status(200).json({ journal: [] });
+    }
+
+    const events = await buildJournalEvents(projectIds, month, year);
+    res.status(200).json({ journal: events });
+  } catch (e) {
+    next(e);
+  }
+};
+
+/**
+ * Journal pour un projet spécifique (route /timeline/:projectId)
+ */
+export const getTimeline = async (req, res, next) => {
+  const { projectId } = req.params;
+  const { month, year } = req.query;
+  const userId = req.auth.userId;
+  const role = req.auth.role;
+
+  try {
+    if (role === "student") {
+      const project = await Project.findOne({
+        _id: projectId,
+        studentId: userId,
+      }).lean();
+      if (!project) {
+        return res.status(403).json({ message: "Accès refusé à ce projet" });
+      }
+    } else {
+      const project = await Project.findOne({
+        _id: projectId,
+        $or: [
+          { academicSupervisorId: userId },
+          { companySupervisorId: userId },
+        ],
+      }).lean();
+      if (!project) {
+        return res.status(403).json({ message: "Accès refusé à ce projet" });
+      }
+    }
+
+    const events = await buildJournalEvents([projectId], month, year);
+    res.status(200).json({ journal: events });
+  } catch (e) {
+    next(e);
+  }
+};
+
+/**
+ * État d'avancement global d'un projet :
+ * - Avancement Projet → Sprints → User Stories → Tâches
+ * - Tâches bloquées (status Standby)
+ * - Validations en attente (tâche Done sans validation ou dernière validation invalide)
+ * - Dernières réunions (5 plus récentes, triées du plus récent au plus ancien)
+ */
+export const getOverview = async (req, res, next) => {
+  const { projectId } = req.params;
+  const userId = req.auth.userId;
+  const role = req.auth.role;
+
+  try {
+    // Vérifier l'accès
+    let project;
+    if (role === "student") {
+      project = await Project.findOne({
+        _id: projectId,
+        studentId: userId,
+      })
+        .populate("studentId", "name email")
+        .lean();
+      if (!project) {
+        return res.status(403).json({ message: "Accès refusé à ce projet" });
+      }
+    } else {
+      project = await Project.findOne({
+        _id: projectId,
+        $or: [
+          { academicSupervisorId: userId },
+          { companySupervisorId: userId },
+        ],
+      })
+        .populate("studentId", "name email")
+        .lean();
+      if (!project) {
+        return res.status(403).json({ message: "Accès refusé à ce projet" });
+      }
+    }
+
+    const pid = new mongoose.Types.ObjectId(projectId);
+
+    // 1) Sprints
+    const sprints = await Sprint.find({ projectId: pid })
+      .select("_id name startDate endDate")
+      .sort({ startDate: 1 })
+      .lean();
 
     const sprintIds = sprints.map((s) => s._id);
 
-    // 2) get user stories in those sprints
+    // 2) User Stories par sprint
     const userStories = await UserStory.find({ sprintId: { $in: sprintIds } })
       .select("_id title sprintId")
       .lean();
 
+    // 3) Tâches par User Story
     const userStoryIds = userStories.map((u) => u._id);
-
-    // 3) get tasks in those user stories
     const tasks = await Task.find({ userStory: { $in: userStoryIds } })
-      .select("_id title status userStory")
+      .select("_id title status userStory assignedTo")
       .lean();
 
+    const taskIds = tasks.map((t) => t._id);
+
+    // Avancement global projet
     const totalTasks = tasks.length;
     const doneTasks = tasks.filter((t) => t.status === "DONE").length;
-    const standbyCount = tasks.filter((t) => t.status === "STANDBY").length;
-
     const projectProgress =
-      totalTasks === 0 ? 0 : Math.round((doneTasks / totalTasks) * 1000) / 10; // 1 decimal
+      totalTasks === 0 ? 0 : Math.round((doneTasks / totalTasks) * 1000) / 10;
 
-    // 4) progress per sprint
-    const sprintProgress = sprints.map((s) => {
+    // Hiérarchie Projet → Sprints → User Stories → Tâches
+    const hierarchy = sprints.map((sprint) => {
       const usForSprint = userStories.filter(
-        (u) => u.sprintId?.toString() === s._id.toString()
+        (u) => u.sprintId?.toString() === sprint._id.toString()
       );
-      const usIds = usForSprint.map((u) => u._id.toString());
-      const sprintTasks = tasks.filter((t) =>
-        usIds.includes(t.userStory?.toString())
-      );
-      const total = sprintTasks.length;
-      const done = sprintTasks.filter((t) => t.status === "DONE").length;
-      const progress = total === 0 ? 0 : Math.round((done / total) * 1000) / 10;
+      const userStoriesWithTasks = usForSprint.map((us) => {
+        const usTasks = tasks.filter(
+          (t) => t.userStory?.toString() === us._id.toString()
+        );
+        const usTotal = usTasks.length;
+        const usDone = usTasks.filter((t) => t.status === "DONE").length;
+        const usProgress =
+          usTotal === 0 ? 0 : Math.round((usDone / usTotal) * 1000) / 10;
+        return {
+          userStoryId: us._id,
+          title: us.title,
+          totalTasks: usTotal,
+          doneTasks: usDone,
+          progress: usProgress,
+          tasks: usTasks.map((t) => ({
+            taskId: t._id,
+            title: t.title,
+            status: t.status,
+          })),
+        };
+      });
+      const sprintTasks = userStoriesWithTasks.flatMap((us) => us.tasks);
+      const sprintTotal = sprintTasks.length;
+      const sprintDone = sprintTasks.filter((t) => t.status === "DONE").length;
+      const sprintProgress =
+        sprintTotal === 0
+          ? 0
+          : Math.round((sprintDone / sprintTotal) * 1000) / 10;
+
       return {
-        sprintId: s._id,
-        sprintName: s.name,
-        totalTasks: total,
-        doneTasks: done,
-        progress,
+        sprintId: sprint._id,
+        sprintName: sprint.name,
+        totalTasks: sprintTotal,
+        doneTasks: sprintDone,
+        progress: sprintProgress,
+        userStories: userStoriesWithTasks,
       };
     });
 
-    // 5) progress per user story
-    const userStoryProgress = userStories.map((u) => {
-      const usTasks = tasks.filter(
-        (t) => t.userStory?.toString() === u._id.toString()
-      );
-      const total = usTasks.length;
-      const done = usTasks.filter((t) => t.status === "DONE").length;
-      const progress = total === 0 ? 0 : Math.round((done / total) * 1000) / 10;
-      return {
-        userStoryId: u._id,
-        title: u.title,
-        totalTasks: total,
-        doneTasks: done,
-        progress,
-      };
-    });
+    // Tâches bloquées (status Standby) - remontée Projet → Sprints → US → Tâches
+    const blockedTasks = tasks
+      .filter((t) => t.status === "STANDBY")
+      .map((t) => {
+        const us = userStories.find(
+          (u) => u._id.toString() === t.userStory?.toString()
+        );
+        const sprint = us
+          ? sprints.find((s) => s._id.toString() === us.sprintId?.toString())
+          : null;
+        return {
+          taskId: t._id,
+          title: t.title,
+          userStoryTitle: us?.title,
+          sprintName: sprint?.name,
+        };
+      });
 
-    // 6) pending validations (for tasks in this project)
-    const pendingValidations = await Validation.find({
-      taskId: { $in: tasks.map((t) => t._id) },
-      status: false,
-    })
-      .select("_id")
+    // Validations en attente : tâche Done sans validation OU dernière validation invalide
+    const validations = await Validation.find({ taskId: { $in: taskIds } })
+      .select("taskId status validationDate")
+      .sort({ validationDate: -1 })
       .lean();
 
-    // 7) last meetings & reports
-    const lastMeetings = await Meeting.find({ projectId })
+    const lastValidationByTask = new Map();
+    validations.forEach((v) => {
+      const tid = v.taskId?.toString();
+      if (tid && !lastValidationByTask.has(tid)) {
+        lastValidationByTask.set(tid, v);
+      }
+    });
+
+    const doneTaskIds = new Set(
+      tasks.filter((t) => t.status === "DONE").map((t) => t._id.toString())
+    );
+
+    const pendingValidations = [];
+    for (const [tid, lastVal] of lastValidationByTask) {
+      if (!doneTaskIds.has(tid)) continue;
+      if (lastVal.status === false) {
+        const t = tasks.find((x) => x._id.toString() === tid);
+        if (t) {
+          pendingValidations.push({
+            taskId: t._id,
+            taskTitle: t.title,
+            reason: "last_validation_invalid",
+          });
+        }
+      }
+    }
+    for (const t of tasks) {
+      if (t.status !== "DONE") continue;
+      const tid = t._id.toString();
+      if (!lastValidationByTask.has(tid)) {
+        pendingValidations.push({
+          taskId: t._id,
+          taskTitle: t.title,
+          reason: "no_validation",
+        });
+      }
+    }
+
+    // Dernières réunions : 5 plus récentes, triées du plus récent au plus ancien
+    const lastMeetings = await Meeting.find({ projectId: pid })
       .sort({ date: -1 })
       .limit(5)
-      .lean();
-
-    const lastReports = await ReportVersion.find({ projectId })
-      .sort({ submissionDate: -1 })
-      .limit(5)
+      .select("_id date subject agenda meetingSummary")
       .lean();
 
     res.status(200).json({
+      project: {
+        _id: project._id,
+        title: project.title,
+        description: project.description,
+        studentId: project.studentId,
+      },
       projectProgress,
-      sprintProgress,
-      userStoryProgress,
-      standbyCount,
-      pendingValidations: pendingValidations.length,
-      lastMeetings,
-      lastReports,
       totalTasks,
       doneTasks,
+      standbyCount: blockedTasks.length,
+      hierarchy,
+      blockedTasks,
+      pendingValidations,
+      lastMeetings,
     });
   } catch (e) {
     next(e);
