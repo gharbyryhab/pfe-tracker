@@ -4,12 +4,9 @@ import { NotFoundError } from "../middlewares/errorHandler.js";
 
 export const createSprint = async (req, res, next) => {
   try {
+    // Vérification que le projet existe
     const project = await Project.findById(req.body.projectId);
     if (!project) throw new NotFoundError("Project");
-
-    if (project.studentId.toString() !== req.auth.userId.toString()) {
-      return res.status(403).json({ message: "Unauthorized access" });
-    }
 
     const model = await Sprint.create({
       name: req.body.name,
@@ -27,6 +24,12 @@ export const createSprint = async (req, res, next) => {
 
 export const updateSprint = async (req, res, next) => {
   try {
+    // Vérification que le projet existe si projectId est fourni
+    if (req.body.projectId) {
+      const project = await Project.findById(req.body.projectId);
+      if (!project) throw new NotFoundError("Project");
+    }
+
     const updates = {
       name: req.body.name,
       description: req.body.description,
