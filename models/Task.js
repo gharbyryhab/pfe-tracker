@@ -16,35 +16,40 @@ const taskSchema = new Schema(
       trim: true,
     },
 
-    // Statut principal de la tâche
+    startDate: {
+      type: Date,
+      required: true,
+    },
+
+    endDate: {
+      type: Date,
+      required: true,
+    },
+
     status: {
       type: String,
       enum: TASK_STATUS,
       default: "TODO",
     },
 
-    // Priorité demandée dans l’UML
     priority: {
       type: String,
       enum: ["LOW", "MEDIUM", "HIGH"],
       default: "LOW",
     },
 
-    // Lien avec User Story (obligatoire)
     userStory: {
       type: Schema.Types.ObjectId,
       ref: "UserStory",
       required: true,
     },
 
-    // Étudiant assigné à la tâche
     assignedTo: {
       type: Schema.Types.ObjectId,
       ref: "User",
       required: true,
     },
 
-    // Liste des validations (équipe D)
     validations: [
       {
         type: Schema.Types.ObjectId,
@@ -52,18 +57,19 @@ const taskSchema = new Schema(
       },
     ],
 
-    isValidated: { 
-     type: Boolean, 
-     default: false 
+    isValidated: {
+      type: Boolean,
+      default: false,
     },
 
-    // Historique du workflow
     statusHistory: [statusHistorySchema],
- },
+  },
   {
     timestamps: true,
   }
 );
+
+taskSchema.index({ userStory: 1, title: 1 }, { unique: true });
 
 const Task = model("Task", taskSchema);
 
