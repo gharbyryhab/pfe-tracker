@@ -1,4 +1,5 @@
 import Task from "../models/Task.js";
+import { UserStory } from "../models/UserStory.js";
 import { TASK_STATUS } from "../models/StatusHistory.js";
 
 import {
@@ -64,6 +65,45 @@ const validateTaskDates = (startDate, endDate) => {
   }
 };
 
+const validateTaskDatesInsideUserStory = async (
+  userStoryId,
+  startDate,
+  endDate
+) => {
+  const userStory = await UserStory.findById(userStoryId);
+
+  if (!userStory) {
+    throw new NotFoundError("UserStory");
+  }
+
+  if (!userStory.startDate || !userStory.endDate) {
+    throw new ValidationError("UserStory dates are required", [
+      {
+        field: "userStory",
+        issue: "The selected user story must have startDate and endDate",
+      },
+    ]);
+  }
+
+  const taskStart = normalizeToStartOfDay(startDate);
+  const taskEnd = normalizeToStartOfDay(endDate);
+  const userStoryStart = normalizeToStartOfDay(userStory.startDate);
+  const userStoryEnd = normalizeToStartOfDay(userStory.endDate);
+
+  if (taskStart < userStoryStart || taskEnd > userStoryEnd) {
+    throw new ValidationError(
+      "Task dates must be inside the user story date interval",
+      [
+        {
+          field: "startDate/endDate",
+          issue:
+            "Task startDate and endDate must be between the userStory startDate and endDate",
+        },
+      ]
+    );
+  }
+};
+
 const ensureUniqueTaskTitleInUserStory = async (
   title,
   userStory,
@@ -113,6 +153,7 @@ export const createTask = async (req, res, next) => {
     }
 
     validateTaskDates(startDate, endDate);
+    await validateTaskDatesInsideUserStory(userStory, startDate, endDate);
     await ensureUniqueTaskTitleInUserStory(title, userStory);
 
     const task = await Task.create({
@@ -176,12 +217,21 @@ export const updateTask = async (req, res, next) => {
 
     if (!model) throw new NotFoundError("Task");
 
-    const nextTitle = req.body.title ?? model.title;
+    const nextTitle = req.body.title?.trim() ?? model.title;
     const nextStartDate = req.body.startDate ?? model.startDate;
     const nextEndDate = req.body.endDate ?? model.endDate;
 
     validateTaskDates(nextStartDate, nextEndDate);
-    await ensureUniqueTaskTitleInUserStory(nextTitle, model.userStory, model._id);
+    await validateTaskDatesInsideUserStory(
+      model.userStory,
+      nextStartDate,
+      nextEndDate
+    );
+    await ensureUniqueTaskTitleInUserStory(
+      nextTitle,
+      model.userStory,
+      model._id
+    );
 
     const updates = {
       title: req.body.title !== undefined ? req.body.title.trim() : undefined,
@@ -228,7 +278,10 @@ export const changeTaskStatus = async (req, res, next) => {
 
     if (!TASK_STATUS.includes(newStatus)) {
       throw new ValidationError("Invalid task status", [
-        { field: "newStatus", issue: `Allowed values: ${TASK_STATUS.join(", ")}` },
+        {
+          field: "newStatus",
+          issue: `Allowed values: ${TASK_STATUS.join(", ")}`,
+        },
       ]);
     }
 
