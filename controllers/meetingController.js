@@ -4,8 +4,9 @@ import { Project } from "../models/Project.js";
 import Task from "../models/Task.js";
 import { UserStory } from "../models/UserStory.js";
 import { ReportVersion } from "../models/ReportVersion.js";
+import { NotFoundError, ValidationError, ForbiddenError } from "../middlewares/errorHandler.js";
 
-export const createMeeting = async (req, res) => {
+export const createMeeting = async (req, res, next) => {
   try {
     const { 
       date, 
@@ -21,43 +22,43 @@ export const createMeeting = async (req, res) => {
     // Vérifier l'existence du projet
     const projectExists = await Project.findById(projectId);
     if (!projectExists) {
-      return res.status(404).json({ message: "Projet non trouvé" });
+      throw new NotFoundError("Projet");
     }
 
     // Vérifier l'existence des entités référencées si elles sont fournies
     if (taskId && taskId.trim() !== '') {
       const taskExists = await Task.findById(taskId);
       if (!taskExists) {
-        return res.status(404).json({ message: "Tâche non trouvée" });
+        throw new NotFoundError("Tâche");
       }
       
       // Vérifier que la tâche appartient au même projet
       if (taskExists.projectId && taskExists.projectId.toString() !== projectId) {
-        return res.status(400).json({ message: "La tâche n'appartient pas au projet spécifié" });
+        throw new ValidationError("La tâche n'appartient pas au projet spécifié");
       }
     }
 
     if (userStoryId && userStoryId.trim() !== '') {
       const userStoryExists = await UserStory.findById(userStoryId);
       if (!userStoryExists) {
-        return res.status(404).json({ message: "User Story non trouvée" });
+        throw new NotFoundError("User Story");
       }
       
       // Vérifier que la user story appartient au même projet
       if (userStoryExists.projectId && userStoryExists.projectId.toString() !== projectId) {
-        return res.status(400).json({ message: "La user story n'appartient pas au projet spécifié" });
+        throw new ValidationError("La user story n'appartient pas au projet spécifié");
       }
     }
 
     if (reportVersionId && reportVersionId.trim() !== '') {
       const reportVersionExists = await ReportVersion.findById(reportVersionId);
       if (!reportVersionExists) {
-        return res.status(404).json({ message: "Version de rapport non trouvée" });
+        throw new NotFoundError("Version de rapport");
       }
       
       // Vérifier que la version de rapport appartient au même projet
       if (reportVersionExists.projectId && reportVersionExists.projectId.toString() !== projectId) {
-        return res.status(400).json({ message: "La version de rapport n'appartient pas au projet spécifié" });
+        throw new ValidationError("La version de rapport n'appartient pas au projet spécifié");
       }
     }
 
@@ -87,16 +88,12 @@ export const createMeeting = async (req, res) => {
       model: meeting,
       message: "Réunion créée avec succès"
     });
-  } catch (error) {
-    console.error("Erreur création réunion:", error);
-    res.status(500).json({ 
-      message: "Erreur lors de la création de la réunion", 
-      error: error.message 
-    });
+  } catch (e) {
+    next(e);
   }
 };
 
-export const getMeetingById = async (req, res) => {
+export const getMeetingById = async (req, res, next) => {
   try {
     const meeting = await Meeting.findById(req.params.meetingId)
       .populate('taskId', 'title description status isValidated')
@@ -107,19 +104,16 @@ export const getMeetingById = async (req, res) => {
       .populate('academicSupervisorId', 'name email');
 
     if (!meeting) {
-      return res.status(404).json({ message: "Réunion non trouvée" });
+      throw new NotFoundError("Réunion");
     }
 
     res.json({ model: meeting });
-  } catch (error) {
-    res.status(500).json({ 
-      message: "Erreur lors de la récupération de la réunion", 
-      error: error.message 
-    });
+  } catch (e) {
+    next(e);
   }
 };
 
-export const getMeetingsByProject = async (req, res) => {
+export const getMeetingsByProject = async (req, res, next) => {
   try {
     const meetings = await Meeting.find({ projectId: req.params.projectId })
       .populate('taskId', 'title status isValidated')
@@ -130,24 +124,21 @@ export const getMeetingsByProject = async (req, res) => {
       .sort({ date: -1 });
 
     res.json({ model: meetings });
-  } catch (error) {
-    res.status(500).json({ 
-      message: "Erreur lors de la récupération des réunions", 
-      error: error.message 
-    });
+  } catch (e) {
+    next(e);
   }
 };
 
-export const updateMeeting = async (req, res) => {
+export const updateMeeting = async (req, res, next) => {
   try {
     const meeting = await Meeting.findById(req.params.meetingId);
     
     if (!meeting) {
-      return res.status(404).json({ message: "Réunion non trouvée" });
+      throw new NotFoundError("Réunion");
     }
 
     if (meeting.createdBy.toString() !== req.auth.userId.toString()) {
-      return res.status(403).json({ message: "Seul le créateur peut modifier cette réunion" });
+      throw new ForbiddenError("Seul le créateur peut modifier cette réunion");
     }
 
     const { 
@@ -164,21 +155,21 @@ export const updateMeeting = async (req, res) => {
     if (taskId !== undefined && taskId !== null && taskId !== '') {
       const taskExists = await Task.findById(taskId);
       if (!taskExists) {
-        return res.status(404).json({ message: "Tâche non trouvée" });
+        throw new NotFoundError("Tâche");
       }
     }
 
     if (userStoryId !== undefined && userStoryId !== null && userStoryId !== '') {
       const userStoryExists = await UserStory.findById(userStoryId);
       if (!userStoryExists) {
-        return res.status(404).json({ message: "User Story non trouvée" });
+        throw new NotFoundError("User Story");
       }
     }
 
     if (reportVersionId !== undefined && reportVersionId !== null && reportVersionId !== '') {
       const reportVersionExists = await ReportVersion.findById(reportVersionId);
       if (!reportVersionExists) {
-        return res.status(404).json({ message: "Version de rapport non trouvée" });
+        throw new NotFoundError("Version de rapport");
       }
     }
 
@@ -209,25 +200,22 @@ export const updateMeeting = async (req, res) => {
       model: updatedMeeting,
       message: "Réunion modifiée avec succès"
     });
-  } catch (error) {
-    res.status(500).json({ 
-      message: "Erreur lors de la modification de la réunion", 
-      error: error.message 
-    });
+  } catch (e) {
+    next(e);
   }
 };
 
-export const completeMeeting = async (req, res) => {
+export const completeMeeting = async (req, res, next) => {
   try {
     const { meetingSummary } = req.body;
     const meeting = await Meeting.findById(req.params.meetingId);
     
     if (!meeting) {
-      return res.status(404).json({ message: "Réunion non trouvée" });
+      throw new NotFoundError("Réunion");
     }
 
     if (meeting.createdBy.toString() !== req.auth.userId.toString()) {
-      return res.status(403).json({ message: "Seul le créateur peut compléter cette réunion" });
+      throw new ForbiddenError("Seul le créateur peut compléter cette réunion");
     }
 
     const updatedMeeting = await Meeting.findByIdAndUpdate(
@@ -247,24 +235,21 @@ export const completeMeeting = async (req, res) => {
       model: updatedMeeting,
       message: "Compte-rendu de réunion complété avec succès"
     });
-  } catch (error) {
-    res.status(500).json({ 
-      message: "Erreur lors de la complétion de la réunion", 
-      error: error.message 
-    });
+  } catch (e) {
+    next(e);
   }
 };
 
-export const deleteMeeting = async (req, res) => {
+export const deleteMeeting = async (req, res, next) => {
   try {
     const meeting = await Meeting.findById(req.params.meetingId);
     
     if (!meeting) {
-      return res.status(404).json({ message: "Réunion non trouvée" });
+      throw new NotFoundError("Réunion");
     }
 
     if (meeting.createdBy.toString() !== req.auth.userId.toString()) {
-      return res.status(403).json({ message: "Seul le créateur peut supprimer cette réunion" });
+      throw new ForbiddenError("Seul le créateur peut supprimer cette réunion");
     }
 
     await Meeting.findByIdAndDelete(req.params.meetingId);
@@ -277,10 +262,7 @@ export const deleteMeeting = async (req, res) => {
     });
 
     res.json({ message: "Réunion supprimée avec succès" });
-  } catch (error) {
-    res.status(500).json({ 
-      message: "Erreur lors de la suppression de la réunion", 
-      error: error.message 
-    });
+  } catch (e) {
+    next(e);
   }
 };

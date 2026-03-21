@@ -3,8 +3,9 @@ import Task from "../models/Task.js";
 import { ReportVersion } from "../models/ReportVersion.js";
 import { Meeting } from "../models/Meeting.js";
 import { Log } from "../models/Log.js";
+import {NotFoundError, ValidationError,} from "../middlewares/errorHandler.js";
 
-export const validateEntity = async (req, res) => {
+export const validateEntity = async (req, res, next) => {
   try {
     const { isValid, comment, taskId, reportVersionId, studentId, meetingId } = req.body;
     const academicSupervisorId = req.auth.userId;
@@ -13,9 +14,8 @@ export const validateEntity = async (req, res) => {
     
     if (meetingId) {
       meeting = await Meeting.findById(meetingId);
-      if (!meeting) {
-        return res.status(404).json({ message: "Réunion non trouvée" });
-      }
+      if (!meeting) throw new NotFoundError("Meeting");
+
 
       meeting.isContentValidated = isValid;
       meeting.academicSupervisorId =academicSupervisorId;
@@ -28,16 +28,33 @@ export const validateEntity = async (req, res) => {
 
     if (taskId) {
       const task = await Task.findById(taskId);
-      if (!task) {
-        return res.status(404).json({ message: "Tâche non trouvée" });
+      if (!task) throw new NotFoundError("Task");
+
+
+      // RULE 1: cannot validate if not DONE
+      if (isValid && task.status !== "DONE") {
+        throw new ValidationError(
+          "Impossible de valider une tâche qui n'est pas en statut DONE"
+        );
       }
 
+      const oldStatus = task.status;
+      let newStatus = oldStatus;
+
+      // RULE 2: if invalid → IN_PROGRESS
+      if (!isValid && oldStatus === "DONE") {
+      newStatus = "IN_PROGRESS";
+      }
+
+      // Update task
       task.isValidated = isValid;
+      task.status = newStatus;
+      task.validationDate = new Date();
 
       // Add status history entry
     task.statusHistory.push({
-      fromStatus: task.status,
-      toStatus: task.status, // Status remains same, only validation changes
+        fromStatus: oldStatus,
+        toStatus: newStatus,
       changedBy: academicSupervisorId,
       reason: isValid 
         ? "Validé par le superviseur academique" 
@@ -59,9 +76,8 @@ export const validateEntity = async (req, res) => {
 
     } else if (reportVersionId) {
       const reportVersion = await ReportVersion.findById(reportVersionId);
-      if (!reportVersion) {
-        return res.status(404).json({ message: "Version de rapport non trouvée" });
-      }
+        if (!reportVersion) throw new NotFoundError("Report Version");
+
 
       reportVersion.isValidated = isValid;
       await reportVersion.save();
@@ -77,9 +93,8 @@ export const validateEntity = async (req, res) => {
         meetingId: meetingId || null
       });
     } else {
-      return res.status(400).json({ 
-        message: "Une tâche ou un rapport doit être fourni" 
-      });
+      throw new ValidationError("Une tâche ou un rapport doit être fourni");
+
     }
 
     await validationRecord.save();
@@ -105,41 +120,51 @@ export const validateEntity = async (req, res) => {
       message: `${entityType} ${validationAction} avec succès ${context}`
     });
 
-  } catch (error) {
-    res.status(500).json({ 
-      message: "Erreur lors de la validation", 
-      error: error.message 
-    });
+  } catch (e) {
+    next(e);
   }
 };
 
-export const validateTaskByCompany = async (req, res) => {
+export const validateTaskByCompany = async (req, res, next) => {
   try {
     const { isValid, comment, taskId, studentId } = req.body;
     const companySupervisorId = req.auth.userId;
 
     // Validate required fields
     if (!taskId) {
-      return res.status(400).json({ 
-        message: "L'ID de la tâche est requis" 
-      });
+      throw new ValidationError("L'ID de la tâche est requis");
     }
 
     // Find and validate the task
     const task = await Task.findById(taskId);
-    if (!task) {
-      return res.status(404).json({ message: "Tâche non trouvée" });
+        if (!task) throw new NotFoundError("Task");
+    
+
+     // RULE 1
+     if (isValid && task.status !== "DONE") {
+      throw new ValidationError(
+        "Impossible de valider une tâche qui n'est pas en statut DONE"
+      );
     }
 
-    // Update task with company supervisor validation
+    const oldStatus = task.status;
+    let newStatus = oldStatus;
+
+    //  RULE 2
+    if (!isValid && oldStatus === "DONE") {
+      newStatus = "IN_PROGRESS";
+      }
+
+    // Update task
     task.isValidated = isValid;
+    task.status = newStatus;
     task.companySupervisorId = companySupervisorId;
     task.validationDate = new Date();
     
     // Add status history entry
     task.statusHistory.push({
-      fromStatus: task.status,
-      toStatus: task.status, // Status remains same, only validation changes
+      fromStatus: oldStatus,
+      toStatus: newStatus,
       changedBy: companySupervisorId,
       reason: isValid 
         ? "Validé par le superviseur d'entreprise" 
@@ -186,15 +211,12 @@ export const validateTaskByCompany = async (req, res) => {
       message: `Tâche ${isValid ? 'validée' : 'invalidée'} par le superviseur d'entreprise avec succès`
     });
 
-  } catch (error) {
-    res.status(500).json({ 
-      message: "Erreur lors de la validation par le superviseur d'entreprise", 
-      error: error.message 
-    });
+  } catch (e) {
+    next(e);
   }
 };
 
-export const getValidationsByStudent = async (req, res) => {
+export const getValidationsByStudent = async (req, res, next) => {
   try {
     const validations = await Validation.find({ studentId: req.params.studentId })
       .populate('taskId', 'title description status isValidated')
@@ -206,15 +228,12 @@ export const getValidationsByStudent = async (req, res) => {
       .sort({ validationDate: -1 });
 
     res.json({ model: validations });
-  } catch (error) {
-    res.status(500).json({ 
-      message: "Erreur lors de la récupération des validations", 
-      error: error.message 
-    });
+  } catch (e) {
+    next(e);
   }
 };
 
-export const getValidationById = async (req, res) => {
+export const getValidationById = async (req, res, next) => {
   try {
     const validation = await Validation.findById(req.params.validationId)
       .populate('taskId', 'title description status isValidated')
@@ -224,15 +243,10 @@ export const getValidationById = async (req, res) => {
       .populate('meetingId', 'subject date agenda isContentValidated')
       .populate('studentId', 'name email');
 
-    if (!validation) {
-      return res.status(404).json({ message: "Validation non trouvée" });
-    }
+    if (!validation) throw new NotFoundError("Validation");
 
     res.json({ model: validation });
-  } catch (error) {
-    res.status(500).json({ 
-      message: "Erreur lors de la récupération de la validation", 
-      error: error.message 
-    });
+  } catch (e) {
+    next(e);
   }
 };
