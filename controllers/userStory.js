@@ -3,36 +3,46 @@ import { Sprint } from "../models/Sprint.js";
 import { Project } from "../models/Project.js";
 import { NotFoundError } from "../middlewares/errorHandler.js";
 
+
 export const createUserStory = async (req, res, next) => {
   try {
+    const { startDate, endDate, sprintId } = req.body;
 
-    const { title, sprintId, startDate, endDate } = req.body;
-
-    if (startDate && endDate && new Date(startDate) > new Date(endDate)) {
-      throw new Error("startDate must be before endDate");
-    }
-
+    //  Récupérer le sprint
     const sprint = await Sprint.findById(sprintId);
-    if (!sprint) throw new NotFoundError("Sprint");
-
-    const existing = await UserStory.findOne({
-      title,
-      sprintId,
-    });
-
-    if (existing) {
-      throw new Error("UserStory title already exists in this sprint");
+    if (!sprint) {
+      return res.status(404).json({ message: "Sprint not found" });
     }
 
-    const model = await UserStory.create(req.body);
+    const sprintStart = new Date(sprint.startDate);
+    const sprintEnd = new Date(sprint.endDate);
 
-    res.status(201).json({
-      model,
-      message: "User Story created successfully",
-    });
+    //  Vérification startDate
+    if (startDate) {
+      const start = new Date(startDate);
+      if (start < sprintStart || start > sprintEnd) {
+        return res.status(400).json({
+          message: "startDate must be within sprint dates"
+        });
+      }
+    }
 
-  } catch (e) {
-    next(e);
+    //  Vérification endDate
+    if (endDate) {
+      const end = new Date(endDate);
+      if (end < sprintStart || end > sprintEnd) {
+        return res.status(400).json({
+          message: "endDate must be within sprint dates"
+        });
+      }
+    }
+
+    //  Création normale
+    const userStory = await UserStory.create(req.body);
+
+    res.status(201).json(userStory);
+  } catch (err) {
+    next(err);
   }
 };
 
@@ -68,23 +78,42 @@ export const getUserStoryById = async (req, res, next) => {
 export const updateUserStory = async (req, res, next) => {
   try {
 
-
     const model = await UserStory.findById(req.params.userStoryId);
-
     if (!model) throw new NotFoundError("UserStory");
 
     const sprint = await Sprint.findById(model.sprintId);
     const project = await Project.findById(sprint.projectId);
     
-    if (project.studentId.toString() !== req.auth.userId.toString()) {
+    if (project.studentId.toString() !== req.auth?.userId.toString()) { 
       return res.status(403).json({ message: "Unauthorized access" });
     }
+
     const { startDate, endDate, title } = req.body;
 
+    // Vérification startDate <= endDate
     if (startDate && endDate && new Date(startDate) > new Date(endDate)) {
       throw new Error("startDate must be before endDate");
     }
 
+    // Vérification dates dans le sprint
+    const sprintStart = new Date(sprint.startDate);
+    const sprintEnd = new Date(sprint.endDate);
+
+    if (startDate) {
+      const start = new Date(startDate);
+      if (start < sprintStart || start > sprintEnd) {
+        throw new Error("startDate must be within sprint dates");
+      }
+    }
+
+    if (endDate) {
+      const end = new Date(endDate);
+      if (end < sprintStart || end > sprintEnd) {
+        throw new Error("endDate must be within sprint dates");
+      }
+    }
+
+    //  Vérification unicité title
     if (title) {
       const existing = await UserStory.findOne({
         title,
