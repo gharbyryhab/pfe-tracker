@@ -19,6 +19,10 @@ export const createMeeting = async (req, res, next) => {
       projectId
     } = req.body;
 
+    if (date && new Date(date) < new Date()) {
+       throw new ValidationError("Impossible de planifier une réunion dans le passé");
+    }
+
     // Vérifier l'existence du projet
     const projectExists = await Project.findById(projectId);
     if (!projectExists) {
@@ -150,6 +154,10 @@ export const updateMeeting = async (req, res, next) => {
       userStoryId, 
       reportVersionId
     } = req.body;
+
+    if (date !== undefined && new Date(date) < new Date()) {
+      throw new ValidationError("Impossible de planifier une réunion dans le passé");
+    }
 
     // Vérifier l'existence des entités référencées
     if (taskId !== undefined && taskId !== null && taskId !== '') {
