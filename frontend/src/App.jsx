@@ -1,7 +1,49 @@
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { useAuthStore } from "./store/authStore";
+
+import LoginPage from "./pages/auth/LoginPage";
+import SignupPage from "./pages/auth/SignupPage"; // ← ajouter
+import DashboardPage from "./pages/team-a/DashboardPage";
+import ProjectsPage from "./pages/team-a/ProjectsPage";
+import SprintsPage from "./pages/team-a/SprintsPage";
+
+// Route protégée — redirige vers /login si pas connecté
+const PrivateRoute = ({ children }) => {
+  const token = useAuthStore((s) => s.token);
+  return token ? children : <Navigate to="/login" />;
+};
+
 export default function App() {
   return (
-    <div className="bg-primary-600 text-white p-4 rounded-lg">
-      Tailwind fonctionne !
-    </div>
-  )
+    <BrowserRouter>
+      <Routes>
+        {/* Public */}
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/signup" element={<SignupPage />} />
+
+
+        {/* Protégées */}
+        <Route
+          path="/dashboard"
+          element={<PrivateRoute><DashboardPage /></PrivateRoute>}
+        />
+        <Route
+          path="/projects"
+          element={<PrivateRoute><ProjectsPage /></PrivateRoute>}
+        />
+        <Route
+          path="/projects/:projectId/sprints"
+          element={<PrivateRoute><SprintsPage /></PrivateRoute>}
+        />
+        // Ajouter cette route
+        <Route
+          path="/sprints"
+          element={<PrivateRoute><SprintsPage /></PrivateRoute>}
+        />
+
+        {/* Redirect par défaut */}
+        <Route path="*" element={<Navigate to="/dashboard" />} />
+      </Routes>
+    </BrowserRouter>
+  );
 }
