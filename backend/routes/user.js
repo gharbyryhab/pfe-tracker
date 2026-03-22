@@ -3,6 +3,8 @@ import * as userController from "../controllers/user.js";
 import { validate } from "../middlewares/validate.js";
 import { signupSchema, loginSchema } from "../validations/userValidation.js";
 import { getAllUsersSchema } from "../validations/userValidation.js";
+import { uploadPhoto } from "../middlewares/upload.js";
+import { loggedMiddleware } from "../middlewares/auth.js";
 
 export const router = express.Router();
 
@@ -41,6 +43,7 @@ export const router = express.Router();
  */
 router.post(
   "/auth/signup",
+  uploadPhoto.single("photo"),
   validate({ body: signupSchema }),
   userController.signup
 );
@@ -146,4 +149,10 @@ router.post(
 router.get(
   "/",
   userController.getAllUsers
+);
+router.put(
+  "/profile/photo",
+  loggedMiddleware,
+  uploadPhoto.single("photo"),
+  userController.uploadProfilePhoto
 );
