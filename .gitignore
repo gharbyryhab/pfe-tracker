@@ -1,3 +1,9 @@
-node_modules/
-.env
-package-lock.json
+# backend
+backend/node_modules/
+backend/.env
+
+# frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.local
