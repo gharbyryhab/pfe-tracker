@@ -1,0 +1,55 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-primary:        #4F46E5;
+  --color-primary-hover:  #4338CA;
+  --color-primary-light:  #EEF2FF;
+
+  --color-bg-page:        #F9FAFB;
+  --color-bg-sidebar:     #F3F4F6;
+  --color-bg-card:        #FFFFFF;
+  --color-border:         #E5E7EB;
+
+  --color-text-primary:   #111827;
+  --color-text-body:      #374151;
+  --color-text-muted:     #6B7280;
+
+  --color-todo:           #6366F1;
+  --color-todo-bg:        #EEF2FF;
+  --color-todo-text:      #3730A3;
+  --color-inprogress:     #3B82F6;
+  --color-inprogress-bg:  #EFF6FF;
+  --color-inprogress-text:#1D4ED8;
+  --color-standby:        #F59E0B;
+  --color-standby-bg:     #FFFBEB;
+  --color-standby-text:   #92400E;
+  --color-done:           #22C55E;
+  --color-done-bg:        #F0FDF4;
+  --color-done-text:      #166534;
+
+  --color-validated:      #16A34A;
+  --color-validated-bg:   #F0FDF4;
+  --color-invalidated:    #F43F5E;
+  --color-invalidated-bg: #FFF1F2;
+
+  --color-role-etudiant:    #4F46E5;
+  --color-role-entreprise:  #0891B2;
+  --color-role-univ:        #7C3AED;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background-color: var(--color-bg-page);
+  color: var(--color-text-body);
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
