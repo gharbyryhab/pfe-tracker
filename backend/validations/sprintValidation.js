@@ -1,15 +1,20 @@
 import Joi from "joi";
-
+const today = () => {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return d;
+};
 // -----------------------------
 // CREATE SPRINT
 // -----------------------------
 export const createSprintSchema = Joi.object({
   name: Joi.string().trim().min(3).max(200).required(),
   description: Joi.string().trim().allow(""),
-  startDate: Joi.date().required(),
-  endDate: Joi.date().greater(Joi.ref("startDate")).required(), // end > start
+  startDate: Joi.date().min(today()).required(),
+  endDate: Joi.date().greater(Joi.ref("startDate")).required(),
   projectId: Joi.string().hex().length(24).required(),
 });
+
 
 // -----------------------------
 // UPDATE SPRINT
@@ -17,9 +22,8 @@ export const createSprintSchema = Joi.object({
 export const updateSprintSchema = Joi.object({
   name: Joi.string().trim().min(3).max(200),
   description: Joi.string().trim().allow(""),
-  startDate: Joi.date(),
+  startDate: Joi.date().min(today()),
   endDate: Joi.date().greater(Joi.ref("startDate")),
-  projectId: Joi.string().hex().length(24).required(),
 }).min(1);
 
 // -----------------------------
@@ -27,7 +31,7 @@ export const updateSprintSchema = Joi.object({
 // -----------------------------
 export const idParamSchema = Joi.object({
   sprintId: Joi.string().hex().length(24).required(),
-});
+})
 
 // -----------------------------
 // VALIDATE projectId for route /project/:projectId

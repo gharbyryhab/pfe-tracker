@@ -4,7 +4,6 @@ import { NotFoundError } from "../middlewares/errorHandler.js";
 
 export const createSprint = async (req, res, next) => {
   try {
-    // Vérification que le projet existe
     const project = await Project.findById(req.body.projectId);
     if (!project) throw new NotFoundError("Project");
 
@@ -24,18 +23,11 @@ export const createSprint = async (req, res, next) => {
 
 export const updateSprint = async (req, res, next) => {
   try {
-    // Vérification que le projet existe si projectId est fourni
-    if (req.body.projectId) {
-      const project = await Project.findById(req.body.projectId);
-      if (!project) throw new NotFoundError("Project");
-    }
-
     const updates = {
       name: req.body.name,
       description: req.body.description,
       startDate: req.body.startDate,
       endDate: req.body.endDate,
-      projectId: req.body.projectId,
     };
 
     Object.keys(updates).forEach(
