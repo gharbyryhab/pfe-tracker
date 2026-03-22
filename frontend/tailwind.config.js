@@ -29,6 +29,9 @@ export default {
           900: '#111827',
         },
       },
+      fontFamily: {
+        sans: ['Montserrat', 'system-ui', 'sans-serif'],
+      },
     },
   },
   plugins: [],

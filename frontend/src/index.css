@@ -2,6 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
+body {
+  font-family: 'Montserrat', system-ui, sans-serif;
+}
 :root {
   --color-primary:        #4F46E5;
   --color-primary-hover:  #4338CA;
