@@ -5,6 +5,8 @@ import {
   ConflictError,
   UnauthorizedError,
 } from "../middlewares/errorHandler.js";
+import path from "path";
+import fs from "fs";
 
 export const signup = async (req, res, next) => {
   try {
@@ -16,19 +18,23 @@ export const signup = async (req, res, next) => {
     }
 
     const hashedPassword = await bcrypt.hash(req.body.password, 10);
+    
+    const photoPath = req.file 
+      ? `uploads/profiles/${req.file.filename}` 
+      : null;
+
     const newUser = new User({
       name: req.body.name,
       email: req.body.email,
       role: req.body.role,
       password: hashedPassword,
+      profilePhoto: photoPath,
     });
     await newUser.save();
     const newUserObject = newUser.toObject();
     delete newUserObject.password;
 
-    res
-      .status(201)
-      .json({ model: newUserObject, message: "User created successfully" });
+    res.status(201).json({ model: newUserObject, message: "User created successfully" });
   } catch (err) {
     next(err);
   }
@@ -53,6 +59,13 @@ export const login = async (req, res, next) => {
       token: jwt.sign({ userId: user._id }, "RANDOM_TOKEN_SECRET", {
         expiresIn: "24h",
       }),
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        profilePhoto: user.profilePhoto,
+      },
     });
   } catch (e) {
     next(e);
@@ -111,5 +124,32 @@ export const getAllUsers = async (req, res) => {
       message: "Erreur lors de la récupération des utilisateurs", 
       error: error.message 
     });
+  }
+};
+// Ajouter nouvelle fonction
+export const uploadProfilePhoto = async (req, res, next) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ message: "No file uploaded" });
+    }
+
+    const user = await User.findById(req.auth.userId);
+
+    // Supprimer l'ancienne photo si elle existe
+    if (user.profilePhoto) {
+      const oldPath = path.join(process.cwd(), user.profilePhoto);
+      if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+    }
+
+    const photoPath = `uploads/profiles/${req.file.filename}`;
+    user.profilePhoto = photoPath;
+    await user.save();
+
+    res.status(200).json({
+      message: "Profile photo updated successfully",
+      profilePhoto: photoPath,
+    });
+  } catch (e) {
+    next(e);
   }
 };

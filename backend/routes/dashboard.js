@@ -36,7 +36,7 @@ router.get("/projects", loggedMiddleware, dashboardController.getProjects);
  * @swagger
  * /api/dashboard/journal:
  *   get:
- *     summary: Journal chronologique (étudiant = son projet, superviseur = tous les projets). Query: month, year, projectId (optionnel)
+ *     summary: "Journal chronologique"
  *     tags: [Dashboard]
  *     security:
  *       - bearerAuth: []
