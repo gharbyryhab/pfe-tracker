@@ -6,6 +6,7 @@ import { Card } from "../../components/shared/Card";
 import { Button } from "../../components/shared/Button";
 import { Input, Textarea } from "../../components/shared/Input";
 import Modal from "../../components/shared/Modal";
+import { Plus, AlertCircle, FolderOpen, X } from "lucide-react";
 
 export default function ProjectsPage() {
   const navigate = useNavigate();
@@ -28,7 +29,7 @@ export default function ProjectsPage() {
       message.includes("409") ||
       message.includes("already")
     )
-      return "⚠️ You already have a project. A student can only have one active project.";
+      return "You already have a project. A student can only have one active project.";
     return message;
   };
 
@@ -46,6 +47,13 @@ export default function ProjectsPage() {
     }
   };
 
+  const ErrorBanner = ({ message }) => (
+    <div className="bg-red-50 border border-red-200 text-red-600 text-sm px-4 py-3 rounded-xl flex items-start gap-2">
+      <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
+      <span>{message}</span>
+    </div>
+  );
+
   return (
     <AppLayout title="Projects">
 
@@ -57,11 +65,7 @@ export default function ProjectsPage() {
         </div>
         <Button
           variant="primary"
-          iconLeft={
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-            </svg>
-          }
+          iconLeft={<Plus className="h-4 w-4" />}
           onClick={() => setShowModal(true)}
         >
           New Project
@@ -69,14 +73,7 @@ export default function ProjectsPage() {
       </div>
 
       {/* Global error */}
-      {error && (
-        <div className="bg-red-50 border border-red-200 text-red-600 text-sm px-4 py-3 rounded-xl mb-4 flex items-center gap-2">
-          <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          {error}
-        </div>
-      )}
+      {error && <ErrorBanner message={error} />}
 
       {/* Loading */}
       {loading ? (
@@ -88,15 +85,14 @@ export default function ProjectsPage() {
       ) : projects.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-24 text-center">
           <div className="w-16 h-16 bg-primary-50 rounded-2xl flex items-center justify-center mb-4">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-primary-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7a2 2 0 012-2h3.586a1 1 0 01.707.293L10.414 6.5H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
-            </svg>
+            <FolderOpen className="h-8 w-8 text-primary-400" />
           </div>
           <p className="text-gray-600 font-semibold">No projects found</p>
           <p className="text-gray-400 text-sm mt-1">Create your first project to get started</p>
           <Button
             variant="primary"
             className="mt-4"
+            iconLeft={<Plus className="h-4 w-4" />}
             onClick={() => setShowModal(true)}
           >
             Create a Project
@@ -115,9 +111,7 @@ export default function ProjectsPage() {
               <Card.Header>
                 <div>
                   <div className="w-10 h-10 bg-primary-50 rounded-xl flex items-center justify-center mb-3">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7a2 2 0 012-2h3.586a1 1 0 01.707.293L10.414 6.5H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
-                    </svg>
+                    <FolderOpen className="h-5 w-5 text-primary-600" />
                   </div>
                   <Card.Title>{p.title}</Card.Title>
                   <Card.Subtitle>{p.description || "No description"}</Card.Subtitle>
@@ -140,14 +134,7 @@ export default function ProjectsPage() {
         />
         <Modal.Body>
           <div className="space-y-4">
-            {formError && (
-              <div className="bg-red-50 border border-red-200 text-red-600 text-sm px-4 py-3 rounded-xl flex items-start gap-2">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <span>{formError}</span>
-              </div>
-            )}
+            {formError && <ErrorBanner message={formError} />}
             <Input
               label="Title"
               value={form.title}
@@ -165,11 +152,17 @@ export default function ProjectsPage() {
           </div>
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="ghost" onClick={closeModal} type="button">
+          <Button
+            variant="ghost"
+            iconLeft={<X className="h-4 w-4" />}
+            onClick={closeModal}
+            type="button"
+          >
             Cancel
           </Button>
           <Button
             variant="primary"
+            iconLeft={<Plus className="h-4 w-4" />}
             type="submit"
             loading={submitting}
             onClick={handleCreate}
