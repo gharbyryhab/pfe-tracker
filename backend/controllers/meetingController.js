@@ -5,97 +5,201 @@ import Task from "../models/Task.js";
 import { UserStory } from "../models/UserStory.js";
 import { ReportVersion } from "../models/ReportVersion.js";
 import { NotFoundError, ValidationError, ForbiddenError } from "../middlewares/errorHandler.js";
+import { Sprint } from "../models/Sprint.js";
 
 export const createMeeting = async (req, res, next) => {
   try {
-    const { 
-      date, 
-      subject, 
-      agenda, 
-      meetingSummary, 
-      taskId, 
-      userStoryId, 
-      reportVersionId, 
-      projectId
+    const {
+      date,
+      subject,
+      agenda,
+      meetingSummary,
+      sprintId,
+      userStoryId,
+      taskId,
+      reportVersionId,
     } = req.body;
 
-    if (date && new Date(date) < new Date()) {
-       throw new ValidationError("Impossible de planifier une réunion dans le passé");
+    // projectId vient du project lié au student 
+    const existingProject = await Project.findOne({ studentId: req.auth.userId });
+    if (!existingProject) {
+      throw new NotFoundError("Student doesnt have a project");
     }
+    const projectId = existingProject._id;
 
-    // Vérifier l'existence du projet
-    const projectExists = await Project.findById(projectId);
-    if (!projectExists) {
-      throw new NotFoundError("Projet");
-    }
+    // ─────────────────────────────────────────────
+    // Cas : Meeting liée à une Task
+    // → vérifier sprint → project, US → sprint, task → US
+    // ─────────────────────────────────────────────
+    if (taskId) {
+      const sprint = await Sprint.findOne({ _id: sprintId, projectId });
+      if (!sprint) {
+        throw new NotFoundError("Sprint not found in this project");
+      }
 
-    // Vérifier l'existence des entités référencées si elles sont fournies
-    if (taskId && taskId.trim() !== '') {
-      const taskExists = await Task.findById(taskId);
-      if (!taskExists) {
-        throw new NotFoundError("Tâche");
+      const userStory = await UserStory.findOne({ _id: userStoryId, sprintId });
+      if (!userStory) {
+        throw new NotFoundError("UserStory not found in this sprint");
       }
-      
-      // Vérifier que la tâche appartient au même projet
-      if (taskExists.projectId && taskExists.projectId.toString() !== projectId) {
-        throw new ValidationError("La tâche n'appartient pas au projet spécifié");
-      }
-    }
 
-    if (userStoryId && userStoryId.trim() !== '') {
-      const userStoryExists = await UserStory.findById(userStoryId);
-      if (!userStoryExists) {
-        throw new NotFoundError("User Story");
-      }
-      
-      // Vérifier que la user story appartient au même projet
-      if (userStoryExists.projectId && userStoryExists.projectId.toString() !== projectId) {
-        throw new ValidationError("La user story n'appartient pas au projet spécifié");
+      const task = await Task.findOne({ _id: taskId, userStory: userStoryId });
+      if (!task) {
+        throw new NotFoundError("Task not found in this user story");
       }
     }
 
-    if (reportVersionId && reportVersionId.trim() !== '') {
-      const reportVersionExists = await ReportVersion.findById(reportVersionId);
-      if (!reportVersionExists) {
+    // ─────────────────────────────────────────────
+    // Cas : Meeting liée à une UserStory uniquement
+    // → vérifier sprint → project, US → sprint
+    // ─────────────────────────────────────────────
+    else if (userStoryId) {
+      const sprint = await Sprint.findOne({ _id: sprintId, projectId });
+      if (!sprint) {
+        throw new NotFoundError("Sprint not found in this project");
+      }
+
+      const userStory = await UserStory.findOne({ _id: userStoryId, sprintId });
+      if (!userStory) {
+        throw new NotFoundError("UserStory not found in this sprint");
+      }
+    }
+
+    // ─────────────────────────────────────────────
+    // Cas : Meeting liée à une ReportVersion
+    // → vérifier reportVersion → project
+    // ─────────────────────────────────────────────
+    else if (reportVersionId) {
+      const reportVersion = await ReportVersion.findOne({
+        _id: reportVersionId,
+        projectId,
+      });
+      if (!reportVersion) {
         throw new NotFoundError("Version de rapport");
       }
-      
-      // Vérifier que la version de rapport appartient au même projet
-      if (reportVersionExists.projectId && reportVersionExists.projectId.toString() !== projectId) {
-        throw new ValidationError("La version de rapport n'appartient pas au projet spécifié");
-      }
     }
 
-    const meetingData = {
+    // ─────────────────────────────────────────────
+    // Cas : Meeting sans lien → pas de vérification
+    // ─────────────────────────────────────────────
+
+    const meeting = new Meeting({
       date,
       subject,
       agenda,
       meetingSummary: meetingSummary || "",
-      taskId: taskId || null,
-      userStoryId: userStoryId || null,
-      reportVersionId: reportVersionId || null,
       projectId,
-      createdBy: req.auth.userId
-    };
-
-    const meeting = new Meeting(meetingData);
+      sprintId: sprintId || null,
+      userStoryId: userStoryId || null,
+      taskId: taskId || null,
+      reportVersionId: reportVersionId || null,
+      createdBy: req.auth.userId,
+    });
     await meeting.save();
 
     await Log.create({
       eventType: "MEETING",
       description: `Réunion planifiée: ${meeting.subject}`,
       projectId: meeting.projectId,
-      userId: req.auth.userId
+      userId: req.auth.userId,
     });
 
     res.status(201).json({
       model: meeting,
-      message: "Réunion créée avec succès"
+      message: "Réunion créée avec succès",
     });
   } catch (e) {
     next(e);
   }
 };
+// export const createMeeting = async (req, res, next) => {
+//   try {
+//     const { 
+//       date, 
+//       subject, 
+//       agenda, 
+//       meetingSummary, 
+//       taskId, 
+//       userStoryId, 
+//       reportVersionId
+//     } = req.body;
+//     const projectId = req.auth.userId ; 
+
+//     const existingProject = await Project.findOne({ studentId: req.auth.userId });
+    
+//     // Test if the student has a project
+//     if (!existingProject) {
+//           throw new NotFoundError("Student doesnt have a project");
+//     }
+
+//     // Vérifier l'existence des entités référencées si elles sont fournies
+//     if (taskId && taskId.trim() !== '') {
+//       const taskExists = await Task.findById(taskId);
+//       if (!taskExists) {
+//         throw new NotFoundError("Tâche");
+//       }
+      
+//     // Vérifier que la tâche appartient au même projet
+//     if (taskExists.projectId && taskExists.projectId.toString() !== projectId) {
+//         throw new ValidationError("La tâche n'appartient pas au projet spécifié");
+//       }
+//     }
+
+//     // Vérifier l'existence de user story si elle est fournie
+//     if (userStoryId && userStoryId.trim() !== '') {
+//       const userStoryExists = await UserStory.findById(userStoryId);
+//       if (!userStoryExists) {
+//         throw new NotFoundError("User Story");
+//       }
+      
+//     // Vérifier que la user story appartient au même projet
+//       if (userStoryExists.projectId && userStoryExists.projectId.toString() !== projectId) {
+//         throw new ValidationError("La user story n'appartient pas au projet spécifié");
+//       }
+//     }
+
+//     // Vérifier  l'existence du repportVersion si elle est fournie
+//     if (reportVersionId && reportVersionId.trim() !== '') {
+//       const reportVersionExists = await ReportVersion.findById(reportVersionId);
+//       if (!reportVersionExists) {
+//         throw new NotFoundError("Version de rapport");
+//       }
+      
+//     // Vérifier que la version de rapport appartient au même projet
+//     if (reportVersionExists.projectId && reportVersionExists.projectId.toString() !== projectId) {
+//         throw new ValidationError("La version de rapport n'appartient pas au projet spécifié");
+//       }
+//     }
+
+//     const meetingData = {
+//       date,
+//       subject,
+//       agenda,
+//       meetingSummary: meetingSummary || "",
+//       taskId: taskId || null,
+//       userStoryId: userStoryId || null,
+//       reportVersionId: reportVersionId || null,
+//       projectId,
+//       createdBy: req.auth.userId
+//     };
+
+//     const meeting = new Meeting(meetingData);
+//     await meeting.save();
+
+//     await Log.create({
+//       eventType: "MEETING",
+//       description: `Réunion planifiée: ${meeting.subject}`,
+//       projectId: meeting.projectId,
+//       userId: req.auth.userId
+//     });
+
+//     res.status(201).json({
+//       model: meeting,
+//       message: "Réunion créée avec succès"
+//     });
+//   } catch (e) {
+//     next(e);
+//   }
+// };
 
 export const getMeetingById = async (req, res, next) => {
   try {
@@ -135,83 +239,186 @@ export const getMeetingsByProject = async (req, res, next) => {
 
 export const updateMeeting = async (req, res, next) => {
   try {
+    // ─────────────────────────────────────────────
+    // 1. Vérifier que le meeting existe
+    // ─────────────────────────────────────────────
     const meeting = await Meeting.findById(req.params.meetingId);
-    
     if (!meeting) {
       throw new NotFoundError("Réunion");
     }
 
+    // ─────────────────────────────────────────────
+    // 2. Vérifier que c'est bien le créateur
+    // ─────────────────────────────────────────────
     if (meeting.createdBy.toString() !== req.auth.userId.toString()) {
       throw new ForbiddenError("Seul le créateur peut modifier cette réunion");
     }
 
-    const { 
-      date, 
-      subject, 
-      agenda, 
-      meetingSummary, 
-      taskId, 
-      userStoryId, 
-      reportVersionId
+    const {
+      date,
+      subject,
+      agenda,
+      meetingSummary,
+      sprintId,
+      userStoryId,
+      taskId,
+      reportVersionId,
     } = req.body;
 
+    // ─────────────────────────────────────────────
+    // 3. Vérifier la date si fournie
+    // ─────────────────────────────────────────────
     if (date !== undefined && new Date(date) < new Date()) {
-      throw new ValidationError("Impossible de planifier une réunion dans le passé");
+      throw new ValidationError(
+        "Impossible de planifier une réunion dans le passé"
+      );
     }
 
-    // Vérifier l'existence des entités référencées
-    if (taskId !== undefined && taskId !== null && taskId !== '') {
-      const taskExists = await Task.findById(taskId);
-      if (!taskExists) {
-        throw new NotFoundError("Tâche");
-      }
+    const projectId = meeting.projectId;
+
+    // ─────────────────────────────────────────────
+    // 4. Vérifier la hiérarchie selon ce qui est envoyé
+    // ─────────────────────────────────────────────
+    if (taskId) {
+      const sprint = await Sprint.findOne({ _id: sprintId, projectId });
+      if (!sprint) throw new NotFoundError("Sprint not found in this project");
+
+      const userStory = await UserStory.findOne({ _id: userStoryId, sprintId });
+      if (!userStory) throw new NotFoundError("UserStory not found in this sprint");
+
+      const task = await Task.findOne({ _id: taskId, userStory: userStoryId });
+      if (!task) throw new NotFoundError("Task not found in this user story");
+
+    } else if (userStoryId) {
+      const sprint = await Sprint.findOne({ _id: sprintId, projectId });
+      if (!sprint) throw new NotFoundError("Sprint not found in this project");
+
+      const userStory = await UserStory.findOne({ _id: userStoryId, sprintId });
+      if (!userStory) throw new NotFoundError("UserStory not found in this sprint");
+
+    } else if (reportVersionId) {
+      const reportVersion = await ReportVersion.findOne({ _id: reportVersionId, projectId });
+      if (!reportVersion) throw new NotFoundError("Version de rapport");
     }
 
-    if (userStoryId !== undefined && userStoryId !== null && userStoryId !== '') {
-      const userStoryExists = await UserStory.findById(userStoryId);
-      if (!userStoryExists) {
-        throw new NotFoundError("User Story");
-      }
-    }
+    // ─────────────────────────────────────────────
+    // 5. Construire updateData — écraser tout
+    //    les champs non envoyés deviennent null
+    // ─────────────────────────────────────────────
+    const updateData = {
+      ...(date !== undefined && { date }),
+      ...(subject !== undefined && { subject }),
+      ...(agenda !== undefined && { agenda }),
+      ...(meetingSummary !== undefined && { meetingSummary }),
+      sprintId: sprintId || null,
+      userStoryId: userStoryId || null,
+      taskId: taskId || null,
+      reportVersionId: reportVersionId || null,
+    };
 
-    if (reportVersionId !== undefined && reportVersionId !== null && reportVersionId !== '') {
-      const reportVersionExists = await ReportVersion.findById(reportVersionId);
-      if (!reportVersionExists) {
-        throw new NotFoundError("Version de rapport");
-      }
-    }
-
-    const updateData = {};
-    if (date !== undefined) updateData.date = date;
-    if (subject !== undefined) updateData.subject = subject;
-    if (agenda !== undefined) updateData.agenda = agenda;
-    if (meetingSummary !== undefined) updateData.meetingSummary = meetingSummary;
-    // N'inclure les IDs que s'ils sont valides
-    if (taskId !== undefined) updateData.taskId = taskId || null;
-    if (userStoryId !== undefined) updateData.userStoryId = userStoryId || null;
-    if (reportVersionId !== undefined) updateData.reportVersionId = reportVersionId || null;
-
+    // ─────────────────────────────────────────────
+    // 6. Sauvegarder
+    // ─────────────────────────────────────────────
     const updatedMeeting = await Meeting.findByIdAndUpdate(
       req.params.meetingId,
       updateData,
       { new: true, runValidators: true }
-    ).populate('taskId userStoryId reportVersionId');
+    ).populate("taskId userStoryId reportVersionId");
 
     await Log.create({
       eventType: "UPDATE",
       description: `Réunion modifiée: ${updatedMeeting.subject}`,
       projectId: updatedMeeting.projectId,
-      userId: req.auth.userId
+      userId: req.auth.userId,
     });
 
     res.json({
       model: updatedMeeting,
-      message: "Réunion modifiée avec succès"
+      message: "Réunion modifiée avec succès",
     });
   } catch (e) {
     next(e);
   }
 };
+// export const updateMeeting = async (req, res, next) => {
+//   try {
+//     const meeting = await Meeting.findById(req.params.meetingId);
+    
+//     if (!meeting) {
+//       throw new NotFoundError("Réunion");
+//     }
+
+//     if (meeting.createdBy.toString() !== req.auth.userId.toString()) {
+//       throw new ForbiddenError("Seul le créateur peut modifier cette réunion");
+//     }
+
+//     const { 
+//       date, 
+//       subject, 
+//       agenda, 
+//       meetingSummary, 
+//       taskId, 
+//       userStoryId, 
+//       reportVersionId
+//     } = req.body;
+
+//     if (date !== undefined && new Date(date) < new Date()) {
+//       throw new ValidationError("Impossible de planifier une réunion dans le passé");
+//     }
+
+//     // Vérifier l'existence des entités référencées
+//     if (taskId !== undefined && taskId !== null && taskId !== '') {
+//       const taskExists = await Task.findById(taskId);
+//       if (!taskExists) {
+//         throw new NotFoundError("Tâche");
+//       }
+//     }
+
+//     if (userStoryId !== undefined && userStoryId !== null && userStoryId !== '') {
+//       const userStoryExists = await UserStory.findById(userStoryId);
+//       if (!userStoryExists) {
+//         throw new NotFoundError("User Story");
+//       }
+//     }
+
+//     if (reportVersionId !== undefined && reportVersionId !== null && reportVersionId !== '') {
+//       const reportVersionExists = await ReportVersion.findById(reportVersionId);
+//       if (!reportVersionExists) {
+//         throw new NotFoundError("Version de rapport");
+//       }
+//     }
+
+//     const updateData = {};
+//     if (date !== undefined) updateData.date = date;
+//     if (subject !== undefined) updateData.subject = subject;
+//     if (agenda !== undefined) updateData.agenda = agenda;
+//     if (meetingSummary !== undefined) updateData.meetingSummary = meetingSummary;
+//     // N'inclure les IDs que s'ils sont valides
+//     if (taskId !== undefined) updateData.taskId = taskId || null;
+//     if (userStoryId !== undefined) updateData.userStoryId = userStoryId || null;
+//     if (reportVersionId !== undefined) updateData.reportVersionId = reportVersionId || null;
+
+//     const updatedMeeting = await Meeting.findByIdAndUpdate(
+//       req.params.meetingId,
+//       updateData,
+//       { new: true, runValidators: true }
+//     ).populate('taskId userStoryId reportVersionId');
+
+//     await Log.create({
+//       eventType: "UPDATE",
+//       description: `Réunion modifiée: ${updatedMeeting.subject}`,
+//       projectId: updatedMeeting.projectId,
+//       userId: req.auth.userId
+//     });
+
+//     res.json({
+//       model: updatedMeeting,
+//       message: "Réunion modifiée avec succès"
+//     });
+//   } catch (e) {
+//     next(e);
+//   }
+// };
 
 export const completeMeeting = async (req, res, next) => {
   try {
