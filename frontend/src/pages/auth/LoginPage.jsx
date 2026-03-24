@@ -56,7 +56,7 @@ export default function LoginPage() {
               </svg>
             </div>
             <h2 className="text-2xl font-bold text-primary-700 mb-2">PFE Tracker</h2>
-            <p className="text-primary-500 text-sm">Suivez votre PFE de A à Z</p>
+            <p className="text-primary-500 text-sm">Follow your graduation project step by step</p>
           </div>
         </div>
 

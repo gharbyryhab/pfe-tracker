@@ -87,7 +87,7 @@ export default function SignupPage() {
               </svg>
             </div>
             <h2 className="text-2xl font-bold text-primary-700 mb-2">PFE Tracker</h2>
-            <p className="text-primary-500 text-sm">Créez votre compte et commencez</p>
+            <p className="text-primary-500 text-sm">Create an account to get started</p>
           </div>
         </div>
 
@@ -193,9 +193,9 @@ export default function SignupPage() {
                 onChange={(e) => setForm({ ...form, role: e.target.value })}
                 className="flex-1 bg-transparent text-sm outline-none text-gray-700"
               >
-                <option value="student">Étudiant</option>
-                <option value="academic_supervisor">Superviseur académique</option>
-                <option value="company_supervisor">Superviseur entreprise</option>
+                <option value="student">student</option>
+                <option value="academic_supervisor">academic_supervisor</option>
+                <option value="company_supervisor">company_supervisor</option>
               </select>
             </div>
 
