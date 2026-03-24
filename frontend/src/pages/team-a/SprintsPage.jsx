@@ -8,6 +8,14 @@ import { Badge } from "../../components/shared/Badge";
 import Modal from "../../components/shared/Modal";
 import { Button } from "../../components/shared/Button";
 import { Input, Textarea, DateInput, FormRow } from "../../components/shared/Input";
+import {
+  Plus,
+  AlertCircle,
+  Zap,
+  PenLine,
+  Trash2,
+  X,
+} from "lucide-react";
 
 export default function SprintsPage() {
   const { projectId } = useParams();
@@ -90,12 +98,19 @@ export default function SprintsPage() {
     }
   };
 
-  // Map getSprintStatus label → Badge variant
   const getSprintBadgeVariant = (status) => {
     if (status.label === "Active") return "active";
     if (status.label === "Completed") return "done";
     return "pending";
   };
+
+  // Reusable error banner
+  const ErrorBanner = ({ message }) => (
+    <div className="bg-red-50 border border-red-200 text-red-600 text-sm px-4 py-3 rounded-xl flex items-start gap-2">
+      <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
+      <span>{message}</span>
+    </div>
+  );
 
   return (
     <AppLayout title="Sprints">
@@ -109,11 +124,7 @@ export default function SprintsPage() {
         {projectId && (
           <Button
             variant="primary"
-            iconLeft={
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-              </svg>
-            }
+            iconLeft={<Plus className="h-4 w-4" />}
             onClick={() => setShowCreateModal(true)}
           >
             New Sprint
@@ -122,22 +133,13 @@ export default function SprintsPage() {
       </div>
 
       {/* Global error */}
-      {error && (
-        <div className="bg-red-50 border border-red-200 text-red-600 text-sm px-4 py-3 rounded-xl mb-4 flex items-center gap-2">
-          <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          {error}
-        </div>
-      )}
+      {error && <ErrorBanner message={error} />}
 
       {/* No project selected */}
       {!projectId ? (
         <div className="flex flex-col items-center justify-center py-24 text-center">
           <div className="w-16 h-16 bg-primary-50 rounded-2xl flex items-center justify-center mb-4">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-primary-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-            </svg>
+            <Zap className="h-8 w-8 text-primary-400" />
           </div>
           <p className="text-gray-600 font-semibold">No project selected</p>
           <p className="text-gray-400 text-sm mt-1">Access sprints from the Projects page</p>
@@ -153,9 +155,7 @@ export default function SprintsPage() {
       ) : sprints.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-24 text-center">
           <div className="w-16 h-16 bg-primary-50 rounded-2xl flex items-center justify-center mb-4">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-primary-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-            </svg>
+            <Zap className="h-8 w-8 text-primary-400" />
           </div>
           <p className="text-gray-600 font-semibold">No sprints found</p>
           <p className="text-gray-400 text-sm mt-1">Create your first sprint to get started</p>
@@ -186,9 +186,7 @@ export default function SprintsPage() {
                   </div>
                   <Badge variant={badgeVariant} />
                 </Card.Header>
-
                 <Card.Body>
-                  {/* Progress bar */}
                   <div className="w-full bg-gray-100 rounded-full h-1.5 mb-1.5">
                     <div
                       className="bg-primary-600 h-1.5 rounded-full transition-all"
@@ -212,14 +210,7 @@ export default function SprintsPage() {
         />
         <Modal.Body>
           <div className="space-y-4">
-            {formError && (
-              <div className="bg-red-50 border border-red-200 text-red-600 text-sm px-4 py-3 rounded-xl flex items-start gap-2">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <span>{formError}</span>
-              </div>
-            )}
+            {formError && <ErrorBanner message={formError} />}
             <Input
               label="Sprint Name"
               value={createForm.name}
@@ -253,8 +244,15 @@ export default function SprintsPage() {
           </div>
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="ghost" onClick={closeCreateModal}>Cancel</Button>
-          <Button variant="primary" loading={submitting} onClick={handleCreate}>
+          <Button variant="ghost" iconLeft={<X className="h-4 w-4" />} onClick={closeCreateModal}>
+            Cancel
+          </Button>
+          <Button
+            variant="primary"
+            iconLeft={<Plus className="h-4 w-4" />}
+            loading={submitting}
+            onClick={handleCreate}
+          >
             Create Sprint
           </Button>
         </Modal.Footer>
@@ -304,13 +302,13 @@ export default function SprintsPage() {
             </div>
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="ghost" onClick={() => openEdit(selectedSprint)}>
+            <Button variant="ghost" iconLeft={<PenLine className="h-4 w-4" />} onClick={() => openEdit(selectedSprint)}>
               Edit
             </Button>
-            <Button variant="danger" onClick={() => handleDelete(selectedSprint._id)}>
+            <Button variant="danger" iconLeft={<Trash2 className="h-4 w-4" />} onClick={() => handleDelete(selectedSprint._id)}>
               Delete
             </Button>
-            <Button variant="primary" onClick={() => setShowDetailModal(false)}>
+            <Button variant="primary" iconLeft={<X className="h-4 w-4" />} onClick={() => setShowDetailModal(false)}>
               Close
             </Button>
           </Modal.Footer>
@@ -327,14 +325,7 @@ export default function SprintsPage() {
           />
           <Modal.Body>
             <div className="space-y-4">
-              {formError && (
-                <div className="bg-red-50 border border-red-200 text-red-600 text-sm px-4 py-3 rounded-xl flex items-start gap-2">
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                  <span>{formError}</span>
-                </div>
-              )}
+              {formError && <ErrorBanner message={formError} />}
               <Input
                 label="Sprint Name"
                 value={editForm.name}
@@ -364,8 +355,15 @@ export default function SprintsPage() {
             </div>
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="ghost" onClick={closeEditModal}>Cancel</Button>
-            <Button variant="primary" loading={submitting} onClick={handleEdit}>
+            <Button variant="ghost" iconLeft={<X className="h-4 w-4" />} onClick={closeEditModal}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              iconLeft={<PenLine className="h-4 w-4" />}
+              loading={submitting}
+              onClick={handleEdit}
+            >
               Save Changes
             </Button>
           </Modal.Footer>

@@ -31,9 +31,25 @@ export const useSprints = (projectId) => {
   };
 
   const updateSprint = async (id, form) => {
-    const updated = await sprintApi.update(id, form, token);
-    setSprints((prev) => prev.map((s) => s._id === id ? updated : s));
-  };
+  // Trouver le sprint original
+  const original = sprints.find((s) => s._id === id);
+  
+  // N'envoyer que les champs qui ont changé et non vides
+  const changes = Object.fromEntries(
+    Object.entries(form).filter(([key, value]) => {
+      if (value === "" || value === null || value === undefined) return false;
+      // Comparer avec la valeur originale
+      const originalValue = original?.[key]?.split?.("T")[0] ?? original?.[key];
+      return value !== originalValue;
+    })
+  );
+
+  // S'il n'y a aucun changement
+  if (Object.keys(changes).length === 0) return;
+
+  const updated = await sprintApi.update(id, changes, token);
+  setSprints((prev) => prev.map((s) => s._id === id ? updated : s));
+};
 
   const deleteSprint = async (id) => {
     await sprintApi.delete(id, token);
