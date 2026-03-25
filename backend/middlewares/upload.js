@@ -28,3 +28,32 @@ export const uploadPhoto = multer({
   fileFilter,
   limits: { fileSize: 2 * 1024 * 1024 },
 });
+
+
+
+
+// PDF reports configuration
+const reportDir = "uploads/reports";
+if (!fs.existsSync(reportDir)) {
+  fs.mkdirSync(reportDir, { recursive: true });
+}
+
+const reportStorage = multer.diskStorage({
+  destination: (req, file, cb) => cb(null, reportDir),
+  filename: (req, file, cb) => {
+    const ext = path.extname(file.originalname);
+    const tempId = uuidv4();
+    cb(null, `temp_${tempId}_${Date.now()}${ext}`);
+  },
+});
+
+const reportFileFilter = (req, file, cb) => {
+  if (file.mimetype === "application/pdf") cb(null, true);
+  else cb(new Error("Only PDF files are allowed"), false);
+};
+
+export const uploadPDF = multer({
+  storage: reportStorage,
+  fileFilter: reportFileFilter,
+  limits: { fileSize: 10 * 1024 * 1024 },
+});
