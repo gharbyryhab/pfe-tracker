@@ -2,13 +2,13 @@ import express from "express";
 import * as reportVersionController from "../controllers/reportVersion.js";
 import { validate } from "../middlewares/validate.js";
 import { loggedMiddleware, isStudent } from "../middlewares/auth.js";
+import { uploadPDF } from "../middlewares/upload.js";
 import {
   createReportVersionSchema,
   updateReportVersionSchema,
   idParamSchema,
   projectIdParamSchema,
 } from "../validations/reportVersionValidation.js";
-
 
 export const router = express.Router();
 
@@ -30,19 +30,30 @@ export const router = express.Router();
  *     requestBody:
  *       required: true
  *       content:
- *         application/json:
+ *         multipart/form-data:
  *           schema:
  *             type: object
  *             required:
  *               - title
  *               - projectId
+ *               - file
  *             properties:
  *               title:
  *                 type: string
- *                 example: "Rapport PFE - Version Finale"
+ *                 description: Report title/description
+ *                 example: "Final PFE Report"
  *               projectId:
  *                 type: string
+ *                 description: Project ID
  *                 example: "673dd1c4d9a3c799d889152b"
+ *               fileName:
+ *                 type: string
+ *                 description: "Optional custom filename (without extension)"
+ *                 example: "PFA-Report-Rahma"
+ *               file:
+ *                 type: string
+ *                 format: binary
+ *                 description: "PDF file to upload"
  *     responses:
  *       201:
  *         description: Report version uploaded successfully
@@ -51,6 +62,7 @@ router.post(
   "/",
   loggedMiddleware,
   isStudent,
+  uploadPDF.single("file"),
   validate({ body: createReportVersionSchema }),
   reportVersionController.uploadReportVersion
 );
@@ -63,15 +75,6 @@ router.post(
  *     tags: [ReportVersions]
  *     security:
  *       - bearerAuth: []
- *     parameters:
- *       - in: path
- *         name: projectId
- *         required: true
- *         schema:
- *           type: string
- *     responses:
- *       200:
- *         description: List of report versions
  */
 router.get(
   "/project/:projectId",
@@ -94,6 +97,22 @@ router.get(
   loggedMiddleware,
   validate({ params: idParamSchema }),
   reportVersionController.getReportVersionById
+);
+
+/**
+ * @swagger
+ * /api/report-versions/{reportId}/download:
+ *   get:
+ *     summary: Download the PDF file of a report version
+ *     tags: [ReportVersions]
+ *     security:
+ *       - bearerAuth: []
+ */
+router.get(
+  "/:reportId/download",
+  loggedMiddleware,
+  validate({ params: idParamSchema }),
+  reportVersionController.downloadReportFile
 );
 
 /**
