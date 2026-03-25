@@ -93,6 +93,7 @@ export const createMeeting = async (req, res, next) => {
       taskId: taskId || null,
       reportVersionId: reportVersionId || null,
       createdBy: req.auth.userId,
+      academicSupervisorId: existingProject.academicSupervisorId ,
     });
     await meeting.save();
 
@@ -211,8 +212,22 @@ export const getMeetingById = async (req, res, next) => {
       .populate('createdBy', 'name email')
       .populate('academicSupervisorId', 'name email');
 
+    console.log("auth:", req.auth);
+    console.log("meeting supervisorId:", meeting.academicSupervisorId._id.toString());
+    console.log("auth userId:", req.auth.userId);
+
     if (!meeting) {
       throw new NotFoundError("Réunion");
+    }
+
+    if (req.auth.role === "student" && 
+        meeting.createdBy._id.toString() !== req.auth.userId.toString()) {
+      throw new ForbiddenError("Vous n'êtes pas autorisé à accéder à cette réunion");
+    }
+
+    if (req.auth.role === "academic_supervisor" && 
+    meeting.academicSupervisorId._id.toString() !== req.auth.userId.toString()) {
+      throw new ForbiddenError("Vous n'êtes pas autorisé à accéder à cette réunion");
     }
 
     res.json({ model: meeting });
@@ -221,9 +236,42 @@ export const getMeetingById = async (req, res, next) => {
   }
 };
 
+  // Pour l'academic supervisor
+
 export const getMeetingsByProject = async (req, res, next) => {
   try {
+    const project = await Project.findOne({
+      _id: req.params.projectId,
+      academicSupervisorId: req.auth.userId,
+    });
+    if (!project) {
+      console.log("Project not found or access denied for user:", req.auth.userId);
+      throw new ForbiddenError("You are not authorized to access this project");
+    }
+
     const meetings = await Meeting.find({ projectId: req.params.projectId })
+      .populate('taskId', 'title status isValidated')
+      .populate('userStoryId', 'title')
+      .populate('reportVersionId', 'title versionNumber isValidated')
+      .populate('createdBy', 'name')
+      .populate('academicSupervisorId', 'name')
+      .sort({ date: -1 });
+
+    res.json({ model: meetings });
+  } catch (e) {
+    next(e);
+  }
+};
+
+// Pour le student
+export const getMyMeetings = async (req, res, next) => {
+  try {
+    const existingProject = await Project.findOne({ studentId: req.auth.userId });
+    if (!existingProject) {
+      throw new NotFoundError("Student doesnt have a project");
+    }
+
+    const meetings = await Meeting.find({ projectId: existingProject._id })
       .populate('taskId', 'title status isValidated')
       .populate('userStoryId', 'title')
       .populate('reportVersionId', 'title versionNumber isValidated')

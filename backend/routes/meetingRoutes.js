@@ -188,6 +188,14 @@ router.get(
   meetingController.getMeetingsByProject
 );
 
+// Student → pas besoin de projectId
+router.get(
+  "/my-meetings",
+  loggedMiddleware,
+  isStudent,
+  meetingController.getMyMeetings
+);
+
 /**
  * @swagger
  * /api/meetings/{meetingId}:
