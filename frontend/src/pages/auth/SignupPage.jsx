@@ -4,6 +4,7 @@ import { signupApi } from "../../api/auth";
 import { Input, Select } from "../../components/shared/Input";
 import { Button } from "../../components/shared/Button";
 import { getRoleLabel } from "../../lib/utils";
+import Alert from "../../components/shared/Alert";
 import { Eye, EyeOff, Mail, Lock, User } from "lucide-react";
 
 const ROLES = ["student", "academic_supervisor", "company_supervisor"];
@@ -95,11 +96,7 @@ export default function SignupPage() {
           <p className="text-gray-400 text-sm mb-6">Enter your details and signup</p>
 
           {/* Error message */}
-          {error && (
-            <div className="bg-red-50 text-red-600 text-sm px-4 py-2 rounded-xl mb-4 border border-red-100">
-              {error}
-            </div>
-          )}
+          {error && <Alert mode="inline" message={error} />}
 
           <form onSubmit={handleSubmit} className="space-y-3">
 

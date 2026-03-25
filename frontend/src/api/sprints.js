@@ -13,7 +13,10 @@ export const sprintApi = {
   create: async (body, token) => {
     const res = await fetch(`${BASE_URL}/sprints`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
       body: JSON.stringify(body),
     });
     const data = await res.json();
@@ -24,7 +27,10 @@ export const sprintApi = {
   update: async (id, body, token) => {
     const res = await fetch(`${BASE_URL}/sprints/${id}`, {
       method: "PUT",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
       body: JSON.stringify(body),
     });
     const data = await res.json();

@@ -4,6 +4,7 @@ import { loginApi } from "../../api/auth";
 import { useAuthStore } from "../../store/authStore";
 import { Input } from "../../components/shared/Input";
 import { Button } from "../../components/shared/Button";
+import Alert from "../../components/shared/Alert";
 import { Eye, EyeOff, Mail, Lock } from "lucide-react";
 
 export default function LoginPage() {
@@ -67,11 +68,7 @@ export default function LoginPage() {
           <p className="text-gray-400 text-sm mb-8">Log in with your email here</p>
 
           {/* Error message */}
-          {error && (
-            <div className="bg-red-50 text-red-600 text-sm px-4 py-2 rounded-xl mb-4 border border-red-100">
-              {error}
-            </div>
-          )}
+          {error && <Alert mode="inline" message={error} />}
 
           <form onSubmit={handleSubmit} className="space-y-4">
 

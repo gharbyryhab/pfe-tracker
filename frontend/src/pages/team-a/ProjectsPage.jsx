@@ -6,7 +6,8 @@ import { Card } from "../../components/shared/Card";
 import { Button } from "../../components/shared/Button";
 import { Input, Textarea } from "../../components/shared/Input";
 import Modal from "../../components/shared/Modal";
-import { Plus, AlertCircle, FolderOpen, X } from "lucide-react";
+import { Plus, FolderOpen, X } from "lucide-react";
+import Alert from "../../components/shared/Alert";
 
 export default function ProjectsPage() {
   const navigate = useNavigate();
@@ -47,13 +48,6 @@ export default function ProjectsPage() {
     }
   };
 
-  const ErrorBanner = ({ message }) => (
-    <div className="bg-red-50 border border-red-200 text-red-600 text-sm px-4 py-3 rounded-xl flex items-start gap-2">
-      <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
-      <span>{message}</span>
-    </div>
-  );
-
   return (
     <AppLayout title="Projects">
 
@@ -73,7 +67,7 @@ export default function ProjectsPage() {
       </div>
 
       {/* Global error */}
-      {error && <ErrorBanner message={error} />}
+      {error && <Alert message={error} />}
 
       {/* Loading */}
       {loading ? (
@@ -134,7 +128,7 @@ export default function ProjectsPage() {
         />
         <Modal.Body>
           <div className="space-y-4">
-            {formError && <ErrorBanner message={formError} />}
+            {formError && <Alert mode="inline" message={formError} />}
             <Input
               label="Title"
               value={form.title}

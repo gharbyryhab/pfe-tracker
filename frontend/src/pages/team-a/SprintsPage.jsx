@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useSprints } from "../../hooks/useSprints";
 import { getSprintStatus, getSprintProgress, formatDate } from "../../utils/dateUtils";
 import AppLayout from "../../components/shared/AppLayout";
@@ -8,17 +8,19 @@ import { Badge } from "../../components/shared/Badge";
 import Modal from "../../components/shared/Modal";
 import { Button } from "../../components/shared/Button";
 import { Input, Textarea, DateInput, FormRow } from "../../components/shared/Input";
+import Alert from "../../components/shared/Alert";
 import {
   Plus,
-  AlertCircle,
   Zap,
   PenLine,
   Trash2,
+  ClipboardList,
   X,
 } from "lucide-react";
 
 export default function SprintsPage() {
   const { projectId } = useParams();
+  const navigate = useNavigate();
   const { sprints, loading, error, createSprint, updateSprint, deleteSprint } = useSprints(projectId);
 
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -104,14 +106,6 @@ export default function SprintsPage() {
     return "pending";
   };
 
-  // Reusable error banner
-  const ErrorBanner = ({ message }) => (
-    <div className="bg-red-50 border border-red-200 text-red-600 text-sm px-4 py-3 rounded-xl flex items-start gap-2">
-      <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
-      <span>{message}</span>
-    </div>
-  );
-
   return (
     <AppLayout title="Sprints">
 
@@ -133,7 +127,7 @@ export default function SprintsPage() {
       </div>
 
       {/* Global error */}
-      {error && <ErrorBanner message={error} />}
+      {error && <Alert message={error} />}
 
       {/* No project selected */}
       {!projectId ? (
@@ -210,7 +204,6 @@ export default function SprintsPage() {
         />
         <Modal.Body>
           <div className="space-y-4">
-            {formError && <ErrorBanner message={formError} />}
             <Input
               label="Sprint Name"
               value={createForm.name}
@@ -260,7 +253,7 @@ export default function SprintsPage() {
 
       {/* ── Detail Modal ── */}
       {selectedSprint && (
-        <Modal isOpen={showDetailModal} onClose={() => setShowDetailModal(false)} size="md">
+        <Modal isOpen={showDetailModal} onClose={() => setShowDetailModal(false)} size="xl">
           <Modal.Header
             title={selectedSprint.name}
             subtitle={`${formatDate(selectedSprint.startDate)} → ${formatDate(selectedSprint.endDate)}`}
@@ -301,12 +294,19 @@ export default function SprintsPage() {
 
             </div>
           </Modal.Body>
-          <Modal.Footer>
+          <Modal.Footer className="flex-wrap">
             <Button variant="ghost" iconLeft={<PenLine className="h-4 w-4" />} onClick={() => openEdit(selectedSprint)}>
               Edit
             </Button>
             <Button variant="danger" iconLeft={<Trash2 className="h-4 w-4" />} onClick={() => handleDelete(selectedSprint._id)}>
               Delete
+            </Button>
+            <Button
+              variant="secondary"
+              iconLeft={<ClipboardList className="h-4 w-4" />}
+              onClick={() => navigate(`/projects/${projectId}/sprints/${selectedSprint._id}/userstories`)}
+            >
+              User Stories
             </Button>
             <Button variant="primary" iconLeft={<X className="h-4 w-4" />} onClick={() => setShowDetailModal(false)}>
               Close
@@ -325,7 +325,6 @@ export default function SprintsPage() {
           />
           <Modal.Body>
             <div className="space-y-4">
-              {formError && <ErrorBanner message={formError} />}
               <Input
                 label="Sprint Name"
                 value={editForm.name}
