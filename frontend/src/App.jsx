@@ -7,6 +7,7 @@ import DashboardPage from "./pages/team-a/DashboardPage";
 import ProjectsPage from "./pages/team-a/ProjectsPage";
 import SprintsPage from "./pages/team-a/SprintsPage";
 import UserStoriesPage from "./pages/team-b/UserStoriesPage";
+import MeetingsPage from "./pages/team-d/MeetingsPage"; // ← added
 
 // Route protégée — redirige vers /login si pas connecté
 const PrivateRoute = ({ children }) => {
@@ -41,6 +42,10 @@ export default function App() {
           element={<PrivateRoute><UserStoriesPage /></PrivateRoute>}
         />
         <Route path="/sprints" element={<PrivateRoute><SprintsPage /></PrivateRoute>} />
+        {/* ── Meetings ───────────────────────────────────────────── */}
+        <Route path="/meetings"
+          element={<PrivateRoute><MeetingsPage /></PrivateRoute>}
+        />
 
         {/* Redirect par défaut */}
         <Route path="*" element={<Navigate to="/dashboard" />} />
