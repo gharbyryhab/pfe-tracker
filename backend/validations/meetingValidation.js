@@ -22,30 +22,43 @@ export const createMeetingSchema = Joi.object({
 
   meetingSummary: Joi.string().trim().allow("").default(""),
 
-  // sprintId : obligatoire si userStoryId OU taskId est présent
+  // sprintId: peut être null par défaut, mais requis si userStoryId ou taskId présent
   sprintId: objectId
-    .when("userStoryId", {
-      is: objectId.required(),
-      then: Joi.required().messages({
-        "any.required": "sprintId is required when userStoryId is provided",
-      }),
-    })
-    .when("taskId", {
-      is: objectId.required(),
-      then: Joi.required().messages({
-        "any.required": "sprintId is required when taskId is provided",
-      }),
+    .custom((value, helpers) => {
+      const { userStoryId, taskId } = helpers.state.ancestors[0];
+      
+      // Si userStoryId est présent, sprintId est requis
+      if (userStoryId && !value) {
+        return helpers.error("any.required", { 
+          message: "sprintId is required when userStoryId is provided" 
+        });
+      }
+      
+      // Si taskId est présent, sprintId est requis
+      if (taskId && !value) {
+        return helpers.error("any.required", { 
+          message: "sprintId is required when taskId is provided" 
+        });
+      }
+      
+      return value;
     })
     .allow(null)
     .default(null),
 
-  // userStoryId : obligatoire si taskId est présent
+  // userStoryId: peut être null par défaut, mais requis si taskId présent
   userStoryId: objectId
-    .when("taskId", {
-      is: objectId.required(),
-      then: Joi.required().messages({
-        "any.required": "userStoryId is required when taskId is provided",
-      }),
+    .custom((value, helpers) => {
+      const { taskId } = helpers.state.ancestors[0];
+      
+      // Si taskId est présent, userStoryId est requis
+      if (taskId && !value) {
+        return helpers.error("any.required", { 
+          message: "userStoryId is required when taskId is provided" 
+        });
+      }
+      
+      return value;
     })
     .allow(null)
     .default(null),
@@ -53,8 +66,25 @@ export const createMeetingSchema = Joi.object({
   taskId: objectId.allow(null).default(null),
 
   reportVersionId: objectId.allow(null).default(null),
-});
-
+}).custom((value, helpers) => {
+  const { sprintId, userStoryId, taskId } = value;
+  
+  // Règle 1: Si userStoryId existe, sprintId doit exister (déjà vérifié par custom)
+  if (userStoryId && !sprintId) {
+    return helpers.error("any.custom", {
+      message: "sprintId is required when userStoryId is provided"
+    });
+  }
+  
+  // Règle 2: Si taskId existe, userStoryId et sprintId doivent exister (déjà vérifié)
+  if (taskId && (!userStoryId || !sprintId)) {
+    return helpers.error("any.custom", {
+      message: "Both userStoryId and sprintId are required when taskId is provided"
+    });
+  }
+  
+  return value;
+}, "Validation des relations entre sprintId, userStoryId et taskId");
 
 export const updateMeetingSchema = Joi.object({
   date: Joi.date().optional(),

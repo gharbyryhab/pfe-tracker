@@ -11,7 +11,7 @@ import ResourceSelect from "../../components/shared/ResourceSelect";
 import MeetingCard from "../../components/team-d/meetings/MeetingCard";
 import MeetingForm from "../../components/team-d/meetings/MeetingForm";
 import SummaryModal from "../../components/team-d/meetings/SummaryModal";
-import MeetingDetailModal from "../../components/team-d/meetings/MeetingDetailModal"; // ← added
+import MeetingDetailModal from "../../components/team-d/meetings/MeetingDetailModal";
 import { useMeetings } from "../../hooks/team-d/useMeetings";
 import { useAuthStore } from "../../store/authStore";
 import { projectApi } from "../../api/projects";
@@ -27,11 +27,16 @@ export default function MeetingsPage() {
     completeMeeting, deleteMeeting,
   } = useMeetings(selectedProjectId);
 
-  // ── detail modal state ────────────────────────────────────────
+  // ── erreur dans le formulaire (create / update) ───────────────
+  const [formError,   setFormError]   = useState("");
+  // ── erreur globale (delete / complete) ───────────────────────
+  const [globalError, setGlobalError] = useState("");
+
+  // ── detail modal ──────────────────────────────────────────────
   const [isDetailOpen,  setIsDetailOpen]  = useState(false);
   const [detailMeeting, setDetailMeeting] = useState(null);
 
-  // ── form / summary / confirm state ───────────────────────────
+  // ── form / summary / confirm ──────────────────────────────────
   const [isFormOpen,      setIsFormOpen]      = useState(false);
   const [isSummaryOpen,   setIsSummaryOpen]   = useState(false);
   const [isConfirmOpen,   setIsConfirmOpen]   = useState(false);
@@ -39,9 +44,8 @@ export default function MeetingsPage() {
   const [deletingId,      setDeletingId]      = useState(null);
   const [formLoading,     setFormLoading]     = useState(false);
   const [deleteLoading,   setDeleteLoading]   = useState(false);
-  const [formError,       setFormError]       = useState("");
 
-  // ── open detail popup on card click ──────────────────────────
+  // ── detail handlers ───────────────────────────────────────────
   const handleOpenDetail = (meeting) => {
     setDetailMeeting(meeting);
     setIsDetailOpen(true);
@@ -76,6 +80,7 @@ export default function MeetingsPage() {
     setFormError("");
   };
 
+  // ── create / update ───────────────────────────────────────────
   const handleFormSubmit = async (payload) => {
     setFormLoading(true);
     setFormError("");
@@ -85,27 +90,33 @@ export default function MeetingsPage() {
       } else {
         await createMeeting(payload);
       }
+      // le state est déjà mis à jour avec les données peuplées
+      // dans useMeetings → pas besoin de reload
       handleCloseForm();
     } catch (err) {
+      // erreur affichée dans le modal uniquement
       setFormError(err.message);
     } finally {
       setFormLoading(false);
     }
   };
 
+  // ── complete (summary) ────────────────────────────────────────
   const handleSummarySubmit = async (summaryText) => {
     setFormLoading(true);
+    setGlobalError("");
     try {
       await completeMeeting(selectedMeeting._id, summaryText);
       setIsSummaryOpen(false);
       setSelectedMeeting(null);
     } catch (err) {
-      setFormError(err.message);
+      setGlobalError(err.message);
     } finally {
       setFormLoading(false);
     }
   };
 
+  // ── delete ────────────────────────────────────────────────────
   const handleDelete = (id) => {
     setDeletingId(id);
     setIsConfirmOpen(true);
@@ -113,12 +124,13 @@ export default function MeetingsPage() {
 
   const handleConfirmDelete = async () => {
     setDeleteLoading(true);
+    setGlobalError("");
     try {
       await deleteMeeting(deletingId);
       setIsConfirmOpen(false);
       setDeletingId(null);
     } catch (err) {
-      console.error(err.message);
+      setGlobalError(err.message);
     } finally {
       setDeleteLoading(false);
     }
@@ -126,6 +138,15 @@ export default function MeetingsPage() {
 
   return (
     <AppLayout title="Meetings">
+
+      {/* ── Toast erreur globale (delete / complete) ──────────── */}
+      <Alert
+        message={globalError}
+        mode="toast"
+        autoHide
+        duration={5000}
+        onClose={() => setGlobalError("")}
+      />
 
       {/* ── Page header ────────────────────────────────────────── */}
       <div className="flex items-center justify-between mb-6">
@@ -163,7 +184,15 @@ export default function MeetingsPage() {
         </div>
       )}
 
-      {error && <Alert variant="error" className="mb-4">{error}</Alert>}
+      {/* ── Erreur de chargement de la liste ──────────────────── */}
+      {error && (
+        <Alert
+          message={error}
+          mode="inline"
+          variant="error"
+          className="mb-4"
+        />
+      )}
 
       {/* ── Supervisor prompt ──────────────────────────────────── */}
       {isSupervisor && !selectedProjectId && (
@@ -225,7 +254,7 @@ export default function MeetingsPage() {
               meeting={meeting}
               isStudent={isStudent}
               isSupervisor={isSupervisor}
-              onClick={handleOpenDetail}  // ← whole card is clickable now
+              onClick={handleOpenDetail}
             />
           ))}
         </div>
@@ -253,16 +282,13 @@ export default function MeetingsPage() {
 
       {/* ── Create / Edit modal ────────────────────────────────── */}
       <Modal isOpen={isFormOpen} onClose={handleCloseForm} size="lg">
-        {formError && (
-          <div className="px-6 pt-4">
-            <Alert variant="error">{formError}</Alert>
-          </div>
-        )}
         <MeetingForm
           meeting={selectedMeeting}
           onSubmit={handleFormSubmit}
           onClose={handleCloseForm}
           loading={formLoading}
+          apiError={formError}
+          onClearError={() => setFormError("")}
         />
       </Modal>
 

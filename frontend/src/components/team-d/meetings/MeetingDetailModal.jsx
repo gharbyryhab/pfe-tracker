@@ -130,7 +130,7 @@ export default function MeetingDetailModal({
 
           {/* Agenda */}
           <Section icon={ClipboardList} label="Agenda">
-            <p className=" border border-gray-200 rounded-md px-3 py-2 w-[50%] w-[100%] whitespace-pre-wrap leading-relaxed">
+            <p className=" border border-gray-200 rounded-md px-3 py-2  w-[100%] whitespace-pre-wrap leading-relaxed">
               {meeting.agenda}
             </p>
           </Section>
