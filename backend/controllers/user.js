@@ -39,6 +39,75 @@ export const signup = async (req, res, next) => {
     next(err);
   }
 };
+/** Current user profile for the authenticated session (no password). */
+export const getCurrentUser = async (req, res, next) => {
+  try {
+    const user = await User.findById(req.auth.userId).select("-password");
+    if (!user) {
+      throw new UnauthorizedError("User not found", [
+        { field: "user", issue: "Invalid session" },
+      ]);
+    }
+    const u = user.toObject();
+    res.status(200).json({
+      user: {
+        id: u._id,
+        name: u.name,
+        email: u.email,
+        role: u.role,
+        profilePhoto: u.profilePhoto,
+      },
+    });
+  } catch (e) {
+    next(e);
+  }
+};
+
+export const updateCurrentUserProfile = async (req, res, next) => {
+  try {
+    const user = await User.findById(req.auth.userId);
+    if (!user) {
+      throw new UnauthorizedError("User not found", [
+        { field: "user", issue: "Invalid session" },
+      ]);
+    }
+
+    const { name, email } = req.body;
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (normalizedEmail !== user.email) {
+      const taken = await User.findOne({
+        email: normalizedEmail,
+        _id: { $ne: user._id },
+      });
+      if (taken) {
+        throw new ConflictError("Email already in use", [
+          { field: "email", issue: "This email is already registered" },
+        ]);
+      }
+    }
+
+    user.name = name.trim();
+    user.email = normalizedEmail;
+    await user.save();
+
+    const u = user.toObject();
+    delete u.password;
+    res.status(200).json({
+      message: "Profile updated successfully",
+      user: {
+        id: u._id,
+        name: u.name,
+        email: u.email,
+        role: u.role,
+        profilePhoto: u.profilePhoto,
+      },
+    });
+  } catch (e) {
+    next(e);
+  }
+};
+
 export const login = async (req, res, next) => {
   try {
     const user = await User.findOne({ email: req.body.email });
