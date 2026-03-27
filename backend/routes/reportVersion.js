@@ -40,20 +40,16 @@ export const router = express.Router();
  *             properties:
  *               title:
  *                 type: string
- *                 description: Report title/description
  *                 example: "Final PFE Report"
  *               projectId:
  *                 type: string
- *                 description: Project ID
  *                 example: "673dd1c4d9a3c799d889152b"
  *               fileName:
  *                 type: string
- *                 description: "Optional custom filename (without extension)"
- *                 example: "PFA-Report-Rahma"
+ *                 description: "Optional custom filename"
  *               file:
  *                 type: string
  *                 format: binary
- *                 description: "PDF file to upload"
  *     responses:
  *       201:
  *         description: Report version uploaded successfully
@@ -119,7 +115,7 @@ router.get(
  * @swagger
  * /api/report-versions/{reportId}:
  *   put:
- *     summary: Update a report version
+ *     summary: Update a report version (title or filename only)
  *     tags: [ReportVersions]
  *     security:
  *       - bearerAuth: []
@@ -134,9 +130,45 @@ router.put(
 
 /**
  * @swagger
+ * /api/report-versions/{reportId}/replace:
+ *   put:
+ *     summary: Replace the PDF file of a report version (keeps metadata)
+ *     tags: [ReportVersions]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - file
+ *             properties:
+ *               file:
+ *                 type: string
+ *                 format: binary
+ *               title:
+ *                 type: string
+ *                 description: "Optional new title"
+ *               fileName:
+ *                 type: string
+ *                 description: "Optional new display name"
+ */
+router.put(
+  "/:reportId/replace",
+  loggedMiddleware,
+  isStudent,
+  uploadPDF.single("file"),
+  validate({ params: idParamSchema }),
+  reportVersionController.replaceReportFile
+);
+
+/**
+ * @swagger
  * /api/report-versions/{reportId}:
  *   delete:
- *     summary: Delete a report version
+ *     summary: Delete a report version (removes file and database entry)
  *     tags: [ReportVersions]
  *     security:
  *       - bearerAuth: []
