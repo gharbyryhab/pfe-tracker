@@ -1,6 +1,7 @@
+// hooks/team-b/useReportVersion.js
 import { useState, useEffect, useCallback } from 'react';
-import reportVersion from '../api/reportVersion';
-import { useAuthStore } from '../store/authStore';
+import reportVersion from '../../api/team-b/reportVersion';
+import { useAuthStore } from '../../store/authStore';
 
 export const useReportVersion = (projectId) => {
   const [reportVersions, setReportVersions] = useState([]);
@@ -77,7 +78,6 @@ export const useReportVersion = (projectId) => {
   const downloadReportVersion = async (reportId, fileName) => {
     try {
       await reportVersion.downloadReportVersion(reportId, fileName, token);
-      await fetchReportVersions();
       return { success: true };
     } catch (err) {
       const message = err.message || 'Download failed';

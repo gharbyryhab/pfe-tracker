@@ -1,4 +1,5 @@
-import { BASE_URL } from "../constants";
+// api/team-b/reportVersion.js
+import { BASE_URL } from "../../constants";
 
 const reportVersion = {
   // Upload a new report version
@@ -78,7 +79,7 @@ const reportVersion = {
     return data;
   },
 
-  // Replace file only (keeps metadata, increments version)
+  // Replace file only (keeps metadata, replaces PDF)
   updateReportVersionWithFile: async (reportId, formData, token) => {
     const res = await fetch(`${BASE_URL}/report-versions/${reportId}/replace`, {
       method: "PUT",
