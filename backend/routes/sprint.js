@@ -6,7 +6,7 @@ import {
   createSprintSchema,
   updateSprintSchema,
   idParamSchema,
-  projectIdParamSchema,  
+  projectIdParamSchema,
 } from "../validations/sprintValidation.js";
 
 export const router = express.Router();
@@ -17,6 +17,8 @@ export const router = express.Router();
  *   - name: Sprints
  *     description: Sprint management endpoints
  */
+
+// ── Write routes — student only ───────────────────────────────────────────────
 
 /**
  * @swagger
@@ -86,34 +88,6 @@ router.put(
 
 /**
  * @swagger
- * /api/sprints:
- *   get:
- *     summary: List all sprints
- *     tags: [Sprints]
- *     security:
- *       - bearerAuth: []
- */
-router.get("/", loggedMiddleware, isStudent, sprintController.findAllSprints);
-
-/**
- * @swagger
- * /api/sprints/{sprintId}:
- *   get:
- *     summary: Get sprint by id
- *     tags: [Sprints]
- *     security:
- *       - bearerAuth: []
- */
-router.get(
-  "/:sprintId",
-  loggedMiddleware,
-  isStudent,
-  validate({ params: idParamSchema }),
-  sprintController.findSprintById
-);
-
-/**
- * @swagger
  * /api/sprints/{sprintId}:
  *   delete:
  *     summary: Delete a sprint
@@ -128,6 +102,24 @@ router.delete(
   validate({ params: idParamSchema }),
   sprintController.deleteSprint
 );
+
+// ── Read routes — all logged users (student + supervisors) ────────────────────
+
+/**
+ * @swagger
+ * /api/sprints:
+ *   get:
+ *     summary: List all sprints
+ *     tags: [Sprints]
+ *     security:
+ *       - bearerAuth: []
+ */
+router.get(
+  "/",
+  loggedMiddleware,
+  sprintController.findAllSprints
+);
+
 /**
  * @swagger
  * /api/sprints/project/{projectId}:
@@ -152,8 +144,22 @@ router.delete(
 router.get(
   "/project/:projectId",
   loggedMiddleware,
-  isStudent,
   validate({ params: projectIdParamSchema }),
   sprintController.getSprintsByProjectId
 );
 
+/**
+ * @swagger
+ * /api/sprints/{sprintId}:
+ *   get:
+ *     summary: Get sprint by id
+ *     tags: [Sprints]
+ *     security:
+ *       - bearerAuth: []
+ */
+router.get(
+  "/:sprintId",
+  loggedMiddleware,
+  validate({ params: idParamSchema }),
+  sprintController.findSprintById
+);
