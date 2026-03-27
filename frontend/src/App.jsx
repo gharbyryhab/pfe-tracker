@@ -8,7 +8,8 @@ import ProjectsPage from "./pages/team-a/ProjectsPage";
 import SprintsPage from "./pages/team-a/SprintsPage";
 import UserStoriesPage from "./pages/team-b/UserStoriesPage";
 import TasksPage from "./pages/team-c/TasksPage";
-import MeetingsPage from "./pages/team-d/MeetingsPage"; // ← added
+import MeetingsPage from "./pages/team-d/MeetingsPage";
+import ReportVersionPage from "./pages/team-b/ReportVersionPage";
 
 const PrivateRoute = ({ children }) => {
   const token = useAuthStore((s) => s.token);
@@ -22,6 +23,7 @@ export default function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
 
+        {/* Protégées */}
         <Route
           path="/dashboard"
           element={
@@ -64,11 +66,17 @@ export default function App() {
         />
         
         <Route path="/sprints" element={<PrivateRoute><SprintsPage /></PrivateRoute>} />
-        {/* ── Meetings ───────────────────────────────────────────── */}
-        <Route path="/meetings"
-          element={<PrivateRoute><MeetingsPage /></PrivateRoute>}
+        
+        {/* Meetings */}
+        <Route path="/meetings" element={<PrivateRoute><MeetingsPage /></PrivateRoute>} />
+
+        {/* Team B - Report Versions */}
+        <Route
+          path="/team-b/projects/:projectId/report-versions"
+          element={<PrivateRoute><ReportVersionPage /></PrivateRoute>}
         />
 
+        {/* Redirect par défaut */}
         <Route path="*" element={<Navigate to="/dashboard" />} />
       </Routes>
     </BrowserRouter>
