@@ -7,9 +7,9 @@ import DashboardPage from "./pages/team-a/DashboardPage";
 import ProjectsPage from "./pages/team-a/ProjectsPage";
 import SprintsPage from "./pages/team-a/SprintsPage";
 import UserStoriesPage from "./pages/team-b/UserStoriesPage";
+import TasksPage from "./pages/team-c/TasksPage";
 import MeetingsPage from "./pages/team-d/MeetingsPage"; // ← added
 
-// Route protégée — redirige vers /login si pas connecté
 const PrivateRoute = ({ children }) => {
   const token = useAuthStore((s) => s.token);
   return token ? children : <Navigate to="/login" />;
@@ -19,35 +19,56 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* Public */}
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
 
-
-        {/* Protégées */}
         <Route
           path="/dashboard"
-          element={<PrivateRoute><DashboardPage /></PrivateRoute>}
+          element={
+            <PrivateRoute>
+              <DashboardPage />
+            </PrivateRoute>
+          }
         />
         <Route
           path="/projects"
-          element={<PrivateRoute><ProjectsPage /></PrivateRoute>}
+          element={
+            <PrivateRoute>
+              <ProjectsPage />
+            </PrivateRoute>
+          }
         />
         <Route
           path="/projects/:projectId/sprints"
-          element={<PrivateRoute><SprintsPage /></PrivateRoute>}
+          element={
+            <PrivateRoute>
+              <SprintsPage />
+            </PrivateRoute>
+          }
         />
         <Route
           path="/projects/:projectId/sprints/:sprintId/userstories"
-          element={<PrivateRoute><UserStoriesPage /></PrivateRoute>}
+          element={
+            <PrivateRoute>
+              <UserStoriesPage />
+            </PrivateRoute>
+          }
         />
+        <Route
+          path="/projects/:projectId/sprints/:sprintId/userstories/:userStoryId/tasks"
+          element={
+            <PrivateRoute>
+              <TasksPage />
+            </PrivateRoute>
+          }
+        />
+        
         <Route path="/sprints" element={<PrivateRoute><SprintsPage /></PrivateRoute>} />
         {/* ── Meetings ───────────────────────────────────────────── */}
         <Route path="/meetings"
           element={<PrivateRoute><MeetingsPage /></PrivateRoute>}
         />
 
-        {/* Redirect par défaut */}
         <Route path="*" element={<Navigate to="/dashboard" />} />
       </Routes>
     </BrowserRouter>
