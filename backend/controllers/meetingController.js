@@ -210,7 +210,8 @@ export const getMeetingById = async (req, res, next) => {
       .populate('reportVersionId', 'title versionNumber isValidated')
       .populate('projectId', 'title')
       .populate('createdBy', 'name email')
-      .populate('academicSupervisorId', 'name email');
+      .populate('academicSupervisorId', 'name email')
+      .populate('sprintId', 'name');
 
     console.log("auth:", req.auth);
     console.log("meeting supervisorId:", meeting.academicSupervisorId._id.toString());
@@ -255,6 +256,7 @@ export const getMeetingsByProject = async (req, res, next) => {
       .populate('reportVersionId', 'title versionNumber isValidated')
       .populate('createdBy', 'name')
       .populate('academicSupervisorId', 'name')
+      .populate('sprintId', 'name')
       .sort({ date: -1 });
 
     res.json({ model: meetings });
@@ -275,8 +277,9 @@ export const getMyMeetings = async (req, res, next) => {
       .populate('taskId', 'title status isValidated')
       .populate('userStoryId', 'title')
       .populate('reportVersionId', 'title versionNumber isValidated')
-      .populate('createdBy', 'name')
-      .populate('academicSupervisorId', 'name')
+      .populate('createdBy', 'name email')
+      .populate('academicSupervisorId', 'name email')
+      .populate('sprintId', 'name')
       .sort({ date: -1 });
 
     res.json({ model: meetings });

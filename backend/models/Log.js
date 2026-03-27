@@ -1,17 +1,24 @@
+// models/Log.js
 import mongoose from "mongoose";
 
 const logSchema = new mongoose.Schema({
-  eventType: {
-    type: String,
+  eventType: { 
+    type: String, 
     enum: [
+      
+      "CREATION", 
+      "UPDATE", 
+      "VALIDATION", 
+      "MEETING", 
       "REPORT_SUBMISSION",
+      //  pour reports
       "REPORT_DELETION",
-      "REPORT_UPDATE",
+      "REPORT_UPDATE", 
       "REPORT_DOWNLOAD",
-      "REPORT_REPLACEMENT",
-      "REPORT_VALIDATION",
-    ],
-    required: true,
+      "REPORT_FILE_REPLACED",
+      "REPORT_VALIDATION"
+    ], 
+    required: true 
   },
   eventDate: { 
     type: Date, 
@@ -33,7 +40,7 @@ const logSchema = new mongoose.Schema({
   metadata: { 
     type: mongoose.Schema.Types.Mixed,
     default: {}
-  },
+  }
 }, {
   timestamps: true
 });
@@ -41,5 +48,6 @@ const logSchema = new mongoose.Schema({
 // Index pour les requêtes fréquentes
 logSchema.index({ eventType: 1, eventDate: -1 });
 logSchema.index({ projectId: 1, eventDate: -1 });
+logSchema.index({ userId: 1, eventDate: -1 });
 
 export const Log = mongoose.model("Log", logSchema);

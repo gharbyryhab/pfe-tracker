@@ -3,7 +3,7 @@
 import {
   Calendar, User, BookOpen, FileText,
   CheckSquare, ClipboardList, Pencil,
-  Trash2, ClipboardCheck, ShieldCheck,Link
+  Trash2, ClipboardCheck, ShieldCheck,Link , Mail 
 } from "lucide-react";
 import { Modal } from "../../shared/Modal";
 import { Badge } from "../../shared/Badge";
@@ -30,6 +30,67 @@ export default function MeetingDetailModal({
 }) {
   // ── guard : nothing to render if no meeting ───────────────────
   if (!meeting) return null;
+  const LinkedTo = ({ icon: Icon, children  , color}) => ( 
+  <span className={`inline-flex items-center gap-1 text-sm
+              bg-${color}-50 text-${color}-700 border border-${color}-200
+              px-3 py-1 rounded-full font-medium`}> 
+        <Icon className="h-3.5 w-3.5 flex-shrink-0" /> 
+        <span className="truncate"> {children} </span> 
+  </span> );
+
+  const InfoCard = ({ icon: Icon, title, children, color = 'violet' }) => {
+  // Static mapping for all colors
+  const getColorClasses = () => {
+    switch(color) {
+      case 'green':
+        return {
+          container: 'bg-green-50 border-green-200',
+          icon: 'text-green-500',
+          title: 'text-green-700',
+          content: 'text-green-600'
+        };
+      case 'violet':
+        return {
+          container: 'bg-violet-50 border-violet-200',
+          icon: 'text-violet-500',
+          title: 'text-violet-700',
+          content: 'text-violet-600'
+        };
+      case 'blue':
+        return {
+          container: 'bg-blue-50 border-blue-200',
+          icon: 'text-blue-500',
+          title: 'text-blue-700',
+          content: 'text-blue-600'
+        };
+      default:
+        return {
+          container: 'bg-gray-50 border-gray-200',
+          icon: 'text-gray-500',
+          title: 'text-gray-700',
+          content: 'text-gray-600'
+        };
+    }
+  };
+
+  const classes = getColorClasses();
+  
+  return (
+    <div className={`flex flex-col gap-1 ${classes.container} rounded-lg px-3 py-2 w-full`}>
+      {/* Top row with icon and title */}
+      <div className="flex items-center w-full gap-2">
+        {Icon && <Icon className={`h-4 w-4 ${classes.icon} flex-shrink-0`} />}
+        {title && <p className={`text-sm font-medium ${classes.title}`}>{title}</p>}
+      </div>
+
+      {/* Subtext */}
+      <div className="flex items-start gap-2">
+        <p className={`text-sm font-medium ${classes.content}`}>Title :</p>
+        <p className={`break-words flex-1 text-sm ${classes.content}`}>{children}</p>
+      </div>
+    </div>
+  );
+};
 
   const status = getMeetingStatus(meeting);
 
@@ -44,7 +105,7 @@ export default function MeetingDetailModal({
               {meeting.subject}
             </h2>
             {/* created by row */}
-            {meeting.createdBy?.name && !isStudent && (
+            { meeting.createdBy?.name && !isStudent && (
               <div className="flex items-center gap-1.5 mt-1">
                 <User className="h-3.5 w-3.5 text-gray-400" />
                 <p className="text-xs text-gray-500">
@@ -52,6 +113,7 @@ export default function MeetingDetailModal({
                 </p>
               </div>
             )}
+
           </div>
           <Badge variant={status} size="md" />
         </div>
@@ -68,7 +130,7 @@ export default function MeetingDetailModal({
 
           {/* Agenda */}
           <Section icon={ClipboardList} label="Agenda">
-            <p className="whitespace-pre-wrap leading-relaxed">
+            <p className=" border border-gray-200 rounded-md px-3 py-2 w-[50%] w-[100%] whitespace-pre-wrap leading-relaxed">
               {meeting.agenda}
             </p>
           </Section>
@@ -89,54 +151,33 @@ export default function MeetingDetailModal({
               
               <div className="flex flex-wrap gap-2">
 
-                {/* User story */}
-                {meeting.userStoryId && !meeting.taskId && (
-                  <div className="flex items-center gap-2 bg-violet-50
-                    border border-violet-200 rounded-lg px-3 py-2">
-                    <BookOpen className="h-4 w-4 text-violet-500 flex-shrink-0" />
-                    <div>
-                      <p className="text-xs font-medium text-violet-700">
-                        User Story
-                      </p>
-                      <p className="text-xs text-violet-600">
-                        {meeting.userStoryId.title}
-                      </p>
-                    </div>
-                  </div>
-                )}
+                
 
                 {/* Task */}
                 {meeting.taskId && (
-                  <div className="flex items-center gap-2 bg-blue-50
-                    border border-blue-200 rounded-lg px-3 py-2">
-                    <CheckSquare className="h-4 w-4 text-blue-500 flex-shrink-0" />
-                    <div>
-                      <p className="text-xs font-medium text-blue-700">
-                        Task
-                      </p>
-                      <p className="text-xs text-blue-600">
-                        {meeting.taskId.title}
-                      </p>
-                    </div>
-                  </div>
+
+                    <InfoCard icon={CheckSquare} title="Task" color="blue">
+                      {meeting.taskId.title} of <span className="font-medium "><br/> User Story :</span> {meeting.userStoryId.title}  , of 
+                      <br/> <span className="font-medium">Sprint :</span> {meeting.sprintId.name }
+                    </InfoCard>
+                )}
+                
+                {/* User story */}
+                {meeting.userStoryId && !meeting.taskId && (
+
+                  <InfoCard icon={BookOpen} title="User Story" color="violet">
+                    {meeting.userStoryId.title}  , of 
+                      <br/> <span className="font-medium">Sprint :</span> {meeting.sprintId.name }
+                  </InfoCard>
                 )}
 
                 {/* Report version */}
                 {meeting.reportVersionId && (
-                  <div className="flex items-center gap-2 bg-amber-50
-                    border border-amber-200 rounded-lg px-3 py-2">
-                    <FileText className="h-4 w-4 text-amber-500 flex-shrink-0" />
-                    <div>
-                      <p className="text-xs font-medium text-amber-700">
-                        Report
-                      </p>
-                      <p className="text-xs text-amber-600">
-                        v{meeting.reportVersionId.versionNumber}
-                        {meeting.reportVersionId.title &&
-                          ` — ${meeting.reportVersionId.title}`}
-                      </p>
-                    </div>
-                  </div>
+                  <InfoCard icon={FileText} title="Report" color="green">
+                      v°{meeting.reportVersionId.versionNumber}
+                      {meeting.reportVersionId.title &&
+                        ` — ${meeting.reportVersionId.title}`}
+                    </InfoCard>
                 )}
 
               </div>
@@ -144,7 +185,7 @@ export default function MeetingDetailModal({
           )}
 
           {/* Supervisor info — shown for both roles */}
-          {meeting.academicSupervisorId?.name && (
+          {isStudent && meeting.academicSupervisorId?.name && (
             <Section icon={User} label="Academic supervisor">
               {meeting.academicSupervisorId.name}
             </Section>

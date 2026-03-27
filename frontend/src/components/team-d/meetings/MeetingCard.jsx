@@ -40,9 +40,9 @@ export default function MeetingCard({ meeting, isStudent  , onClick }) {
             
 
           {/* created by row */}
-          <Card.Subtitle className="flex items-center gap-1.5 mt-1">
+          <Card.Subtitle className="flex items-center gap-1.5 mt-1 text-gray-500">
                 <Calendar className="h-3.5 w-3.5 text-gray-500" />
-                <p className="text-gray-500">{formatDate(meeting.date)}</p>
+              {formatDate(meeting.date)}
           </Card.Subtitle>
         </div>
         <Badge variant={status} />
