@@ -376,7 +376,8 @@ export default function UserStoriesPage() {
             >
               Edit
             </Button>
-            <Button variant="secondary" iconLeft={<ClipboardList className="h-4 w-4" />}>
+            <Button variant="secondary" iconLeft={<ClipboardList className="h-4 w-4" />}
+              onClick={() => navigate(`/projects/${projectId}/sprints/${sprintId}/userstories/${selectedUserStory._id}/tasks`)}>
               Tasks
             </Button>
             <Button
