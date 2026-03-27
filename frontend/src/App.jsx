@@ -8,6 +8,7 @@ import ProjectsPage from "./pages/team-a/ProjectsPage";
 import SprintsPage from "./pages/team-a/SprintsPage";
 import UserStoriesPage from "./pages/team-b/UserStoriesPage";
 import TasksPage from "./pages/team-c/TasksPage";
+import MeetingsPage from "./pages/team-d/MeetingsPage"; // ← added
 
 const PrivateRoute = ({ children }) => {
   const token = useAuthStore((s) => s.token);
@@ -62,6 +63,11 @@ export default function App() {
           }
         />
         
+        <Route path="/sprints" element={<PrivateRoute><SprintsPage /></PrivateRoute>} />
+        {/* ── Meetings ───────────────────────────────────────────── */}
+        <Route path="/meetings"
+          element={<PrivateRoute><MeetingsPage /></PrivateRoute>}
+        />
 
         <Route path="*" element={<Navigate to="/dashboard" />} />
       </Routes>
