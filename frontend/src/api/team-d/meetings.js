@@ -9,6 +9,15 @@ const headers = (token) => ({
   "Content-Type": "application/json",
   Authorization: `Bearer ${token}`,
 });
+
+// Extrait le message d'erreur depuis la réponse du backend.
+// Le backend peut retourner { message } ou { error: { message } }
+const extractError = (data) => {
+  if (data?.error?.message) return data.error.message;
+  if (data?.message)        return data.message;
+  return "An unexpected error occurred";
+};
+
 // ──────────────────────────────────────────────────────────────────
 
 export const meetingApi = {
@@ -23,7 +32,7 @@ export const meetingApi = {
       headers: headers(token),
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.message);
+    if (!res.ok) throw new Error(extractError(data));
     return data.model; // tableau de meetings
   },
 
@@ -37,7 +46,7 @@ export const meetingApi = {
       body: JSON.stringify(body),
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.message);
+    if (!res.ok) throw new Error(extractError(data));
     return data.model; // le meeting créé
   },
 
@@ -51,7 +60,7 @@ export const meetingApi = {
       body: JSON.stringify(body),
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.message);
+    if (!res.ok) throw new Error(extractError(data));
     return data.model; // le meeting mis à jour
   },
 
@@ -65,7 +74,7 @@ export const meetingApi = {
       body: JSON.stringify(body),
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.message);
+    if (!res.ok) throw new Error(extractError(data));
     return data.model;
   },
 
@@ -78,7 +87,7 @@ export const meetingApi = {
       headers: headers(token),
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.message);
+    if (!res.ok) throw new Error(extractError(data));
     // pas de retour — on gère côté hook
   },
 
@@ -91,7 +100,7 @@ export const meetingApi = {
       headers: headers(token),
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.message);
+    if (!res.ok) throw new Error(extractError(data));
     return data.model;
   },
 
@@ -103,7 +112,28 @@ export const meetingApi = {
       headers: headers(token),
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.message);
+    if (!res.ok) throw new Error(extractError(data));
     return data.model; // tableau de meetings
+  },
+  // GET /api/meetings/my-sprints
+  // Retourne les sprints du projet du student avec leurs userStories et tasks
+  getMySprints: async (token) => {
+    const res = await fetch(`${BASE_URL}/meetings/my-sprints`, {
+      headers: headers(token),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(extractError(data));
+    return data; // { projectId, projectTitle, sprints: [...] }
+  },
+
+  // GET /api/meetings/my-reportVersions
+  // Retourne les versions de rapport du projet du student
+  getMyReportVersions: async (token) => {
+    const res = await fetch(`${BASE_URL}/meetings/my-reportVersions`, {
+      headers: headers(token),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(extractError(data));
+    return data.data.reports; // tableau de report versions
   },
 };

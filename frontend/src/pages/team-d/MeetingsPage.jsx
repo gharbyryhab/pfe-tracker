@@ -7,42 +7,36 @@ import { Modal } from "../../components/shared/Modal";
 import { Button } from "../../components/shared/Button";
 import { Alert } from "../../components/shared/Alert";
 import ConfirmDialog from "../../components/shared/ConfirmDialog";
+import ResourceSelect from "../../components/shared/ResourceSelect";
 import MeetingCard from "../../components/team-d/meetings/MeetingCard";
 import MeetingForm from "../../components/team-d/meetings/MeetingForm";
 import SummaryModal from "../../components/team-d/meetings/SummaryModal";
+import MeetingDetailModal from "../../components/team-d/meetings/MeetingDetailModal";
 import { useMeetings } from "../../hooks/team-d/useMeetings";
-import { useProjects } from "../../hooks/useProjects"; // ← added
+import { useAuthStore } from "../../store/authStore";
+import { projectApi } from "../../api/projects";
 
 export default function MeetingsPage() {
-
-  // ── selected projectId for supervisor ─────────────────────────
-  // null by default → supervisor sees the select before any fetch
+  const { token } = useAuthStore();
   const [selectedProjectId, setSelectedProjectId] = useState(null);
 
-  // ── fetch supervisor's projects for the dropdown ──────────────
-  // useProjects fetches GET /projects → returns projects[]
-  // For student: projects will be fetched but never displayed
   const {
-    projects,
-    loading: projectsLoading,
-  } = useProjects();
-
-  // ── meetings hook ─────────────────────────────────────────────
-  // student   → useMeetings()              → GET /my-meetings
-  // supervisor → useMeetings(projectId)    → GET /project/:id
-  const {
-    meetings,
-    loading,
-    error,
-    isStudent,
-    isSupervisor,
-    createMeeting,
-    updateMeeting,
-    completeMeeting,
-    deleteMeeting,
+    meetings, loading, error,
+    isStudent, isSupervisor,
+    createMeeting, updateMeeting,
+    completeMeeting, deleteMeeting,
   } = useMeetings(selectedProjectId);
 
-  // ── UI state ──────────────────────────────────────────────────
+  // ── erreur dans le formulaire (create / update) ───────────────
+  const [formError,   setFormError]   = useState("");
+  // ── erreur globale (delete / complete) ───────────────────────
+  const [globalError, setGlobalError] = useState("");
+
+  // ── detail modal ──────────────────────────────────────────────
+  const [isDetailOpen,  setIsDetailOpen]  = useState(false);
+  const [detailMeeting, setDetailMeeting] = useState(null);
+
+  // ── form / summary / confirm ──────────────────────────────────
   const [isFormOpen,      setIsFormOpen]      = useState(false);
   const [isSummaryOpen,   setIsSummaryOpen]   = useState(false);
   const [isConfirmOpen,   setIsConfirmOpen]   = useState(false);
@@ -50,8 +44,19 @@ export default function MeetingsPage() {
   const [deletingId,      setDeletingId]      = useState(null);
   const [formLoading,     setFormLoading]     = useState(false);
   const [deleteLoading,   setDeleteLoading]   = useState(false);
-  const [formError,       setFormError]       = useState("");
 
+  // ── detail handlers ───────────────────────────────────────────
+  const handleOpenDetail = (meeting) => {
+    setDetailMeeting(meeting);
+    setIsDetailOpen(true);
+  };
+
+  const handleCloseDetail = () => {
+    setIsDetailOpen(false);
+    setDetailMeeting(null);
+  };
+
+  // ── form handlers ─────────────────────────────────────────────
   const handleOpenCreate = () => {
     setSelectedMeeting(null);
     setFormError("");
@@ -75,6 +80,7 @@ export default function MeetingsPage() {
     setFormError("");
   };
 
+  // ── create / update ───────────────────────────────────────────
   const handleFormSubmit = async (payload) => {
     setFormLoading(true);
     setFormError("");
@@ -84,27 +90,33 @@ export default function MeetingsPage() {
       } else {
         await createMeeting(payload);
       }
+      // le state est déjà mis à jour avec les données peuplées
+      // dans useMeetings → pas besoin de reload
       handleCloseForm();
     } catch (err) {
+      // erreur affichée dans le modal uniquement
       setFormError(err.message);
     } finally {
       setFormLoading(false);
     }
   };
 
+  // ── complete (summary) ────────────────────────────────────────
   const handleSummarySubmit = async (summaryText) => {
     setFormLoading(true);
+    setGlobalError("");
     try {
       await completeMeeting(selectedMeeting._id, summaryText);
       setIsSummaryOpen(false);
       setSelectedMeeting(null);
     } catch (err) {
-      setFormError(err.message);
+      setGlobalError(err.message);
     } finally {
       setFormLoading(false);
     }
   };
 
+  // ── delete ────────────────────────────────────────────────────
   const handleDelete = (id) => {
     setDeletingId(id);
     setIsConfirmOpen(true);
@@ -112,37 +124,40 @@ export default function MeetingsPage() {
 
   const handleConfirmDelete = async () => {
     setDeleteLoading(true);
+    setGlobalError("");
     try {
       await deleteMeeting(deletingId);
       setIsConfirmOpen(false);
       setDeletingId(null);
     } catch (err) {
-      console.error(err.message);
+      setGlobalError(err.message);
     } finally {
       setDeleteLoading(false);
     }
   };
 
-  const handleCancelDelete = () => {
-    setIsConfirmOpen(false);
-    setDeletingId(null);
-  };
-
   return (
     <AppLayout title="Meetings">
+
+      {/* ── Toast erreur globale (delete / complete) ──────────── */}
+      <Alert
+        message={globalError}
+        mode="toast"
+        autoHide
+        duration={5000}
+        onClose={() => setGlobalError("")}
+      />
 
       {/* ── Page header ────────────────────────────────────────── */}
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-xl font-semibold text-gray-900">Meetings</h1>
           <p className="text-sm text-gray-500 mt-0.5">
-            {/* ── show count only if supervisor picked a project ── */}
             {isSupervisor && !selectedProjectId
               ? "Select a project to view its meetings"
               : `${meetings.length} meeting${meetings.length !== 1 ? "s" : ""}`}
           </p>
         </div>
-
         {isStudent && (
           <Button
             variant="primary"
@@ -157,45 +172,29 @@ export default function MeetingsPage() {
       {/* ── Project selector (supervisor only) ────────────────── */}
       {isSupervisor && (
         <div className="mb-6">
-          <label className="block text-sm font-medium text-gray-700 mb-1.5">
-            Select a project
-          </label>
-
-          {/* ── loading projects ──────────────────────────────── */}
-          {projectsLoading ? (
-            <div className="h-9 w-72 bg-gray-100 rounded-lg animate-pulse" />
-          ) : (
-            <select
-              value={selectedProjectId ?? ""}
-              onChange={(e) =>
-                // ── empty string → reset to null ─────────────────
-                setSelectedProjectId(e.target.value || null)
-              }
-              className="w-72 h-9 rounded-lg border border-gray-200 bg-white
-                px-3 text-sm text-gray-900 outline-none
-                focus:ring-2 focus:ring-primary-300 focus:border-primary-400
-                transition-colors duration-150 cursor-pointer"
-            >
-              {/* ── default placeholder option ───────────────── */}
-              <option value="">— Choose a project —</option>
-
-              {/* ── one option per project ───────────────────── */}
-              {projects.map((project) => (
-                <option key={project._id} value={project._id}>
-                  {project.title}
-                </option>
-              ))}
-            </select>
-          )}
+          <ResourceSelect
+            label="Select a project"
+            fetchFn={() => projectApi.getAll(token)}
+            labelKey="title"
+            placeholder="Choose a project..."
+            value={selectedProjectId}
+            onChange={(id) => setSelectedProjectId(id)}
+            className="w-72"
+          />
         </div>
       )}
 
-      {/* ── Global fetch error ─────────────────────────────────── */}
+      {/* ── Erreur de chargement de la liste ──────────────────── */}
       {error && (
-        <Alert variant="error" className="mb-4">{error}</Alert>
+        <Alert
+          message={error}
+          mode="inline"
+          variant="error"
+          className="mb-4"
+        />
       )}
 
-      {/* ── Supervisor : prompt to pick a project first ────────── */}
+      {/* ── Supervisor prompt ──────────────────────────────────── */}
       {isSupervisor && !selectedProjectId && (
         <div className="flex flex-col items-center justify-center py-20 text-center">
           <div className="w-14 h-14 rounded-2xl bg-gray-100
@@ -211,16 +210,8 @@ export default function MeetingsPage() {
         </div>
       )}
 
-      {/* ── Loading meetings ───────────────────────────────────── */}
-      {loading && selectedProjectId && (
-        <div className="flex items-center justify-center py-20">
-          <div className="animate-spin h-8 w-8 rounded-full border-4
-            border-primary-200 border-t-primary-600" />
-        </div>
-      )}
-
-      {/* ── Student loading ────────────────────────────────────── */}
-      {loading && isStudent && (
+      {/* ── Loading ────────────────────────────────────────────── */}
+      {loading && (isStudent || selectedProjectId) && (
         <div className="flex items-center justify-center py-20">
           <div className="animate-spin h-8 w-8 rounded-full border-4
             border-primary-200 border-t-primary-600" />
@@ -229,8 +220,7 @@ export default function MeetingsPage() {
 
       {/* ── Empty state ────────────────────────────────────────── */}
       {!loading && meetings.length === 0 && (isStudent || selectedProjectId) && (
-        <div className="flex flex-col items-center justify-center
-          py-20 text-center">
+        <div className="flex flex-col items-center justify-center py-20 text-center">
           <div className="w-14 h-14 rounded-2xl bg-gray-100
             flex items-center justify-center mb-4">
             <Calendar className="h-7 w-7 text-gray-400" />
@@ -263,26 +253,42 @@ export default function MeetingsPage() {
               key={meeting._id}
               meeting={meeting}
               isStudent={isStudent}
-              onEdit={handleOpenEdit}
-              onComplete={handleOpenComplete}
-              onDelete={handleDelete}
+              isSupervisor={isSupervisor}
+              onClick={handleOpenDetail}
             />
           ))}
         </div>
       )}
 
+      {/* ── Detail modal ───────────────────────────────────────── */}
+      <MeetingDetailModal
+        isOpen={isDetailOpen}
+        onClose={handleCloseDetail}
+        meeting={detailMeeting}
+        isStudent={isStudent}
+        onEdit={(meeting) => {
+          handleCloseDetail();
+          handleOpenEdit(meeting);
+        }}
+        onComplete={(meeting) => {
+          handleCloseDetail();
+          handleOpenComplete(meeting);
+        }}
+        onDelete={(id) => {
+          handleCloseDetail();
+          handleDelete(id);
+        }}
+      />
+
       {/* ── Create / Edit modal ────────────────────────────────── */}
       <Modal isOpen={isFormOpen} onClose={handleCloseForm} size="lg">
-        {formError && (
-          <div className="px-6 pt-4">
-            <Alert variant="error">{formError}</Alert>
-          </div>
-        )}
         <MeetingForm
           meeting={selectedMeeting}
           onSubmit={handleFormSubmit}
           onClose={handleCloseForm}
           loading={formLoading}
+          apiError={formError}
+          onClearError={() => setFormError("")}
         />
       </Modal>
 
@@ -298,10 +304,10 @@ export default function MeetingsPage() {
         meeting={selectedMeeting}
       />
 
-      {/* ── Confirm delete dialog ──────────────────────────────── */}
+      {/* ── Confirm delete ─────────────────────────────────────── */}
       <ConfirmDialog
         isOpen={isConfirmOpen}
-        onClose={handleCancelDelete}
+        onClose={() => { setIsConfirmOpen(false); setDeletingId(null); }}
         onConfirm={handleConfirmDelete}
         loading={deleteLoading}
         title="Delete this meeting?"

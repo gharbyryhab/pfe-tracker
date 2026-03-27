@@ -6,6 +6,7 @@ import { meetingApi } from "../../api/team-d/meetings";
 import { ROLES } from "../../constants";
 
 export const useMeetings = (projectId = null) => {
+  // remarque 
   // ── authStore ──────────────────────────────────────────────────
   // On récupère token ET user pour savoir le rôle
   // user.role détermine quel endpoint GET on appelle
@@ -64,20 +65,23 @@ export const useMeetings = (projectId = null) => {
   //   2. met à jour le state localement (pas de refetch inutile)
   //   3. lance une Error si l'API échoue (le composant la catch)
 
-  const createMeeting = async (form) => {
-    const newMeeting = await meetingApi.create(form, token);
-    // On ajoute en tête de liste (les meetings sont triés
-    // par date décroissante côté backend)
-    setMeetings((prev) => [newMeeting, ...prev]);
-  };
+const createMeeting = async (form) => {
+  const newMeeting = await meetingApi.create(form, token);
+  console.log("Created meeting:", newMeeting);
+  // le backend retourne les ids bruts → on refetch le meeting
+  // complet pour avoir les champs peuplés (sprintId, userStoryId, etc.)
+  const populated = await meetingApi.getById(newMeeting._id, token);
+  setMeetings((prev) => [populated, ...prev]);
+};
 
-  const updateMeeting = async (id, form) => {
-    const updated = await meetingApi.update(id, form, token);
-    // On remplace l'ancien meeting par le nouveau dans la liste
-    setMeetings((prev) =>
-      prev.map((m) => (m._id === id ? updated : m))
-    );
-  };
+const updateMeeting = async (id, form) => {
+  await meetingApi.update(id, form, token);
+  // même raison : on refetch pour avoir les champs peuplés
+  const populated = await meetingApi.getById(id, token);
+  setMeetings((prev) =>
+    prev.map((m) => (m._id === id ? populated : m))
+  );
+};
 
   const completeMeeting = async (id, summary) => {
     // summary = string du compte-rendu (min 10 chars)
