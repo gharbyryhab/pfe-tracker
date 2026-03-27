@@ -1,3 +1,4 @@
+// pages/team-a/DashboardPage.jsx
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "../../store/authStore";
 import AppLayout from "../../components/shared/AppLayout";
@@ -72,7 +73,7 @@ export default function DashboardPage() {
   const handleCardClick = (item) => {
     if (item.isReports) {
       if (projectId) {
-        navigate(`/team-b/projects/${projectId}/report-versions`);
+        navigate(`/projects/${projectId}/report-versions`);  // ← Changé de reports à report-versions
       } else {
         alert("No project found. Please create a project first.");
       }

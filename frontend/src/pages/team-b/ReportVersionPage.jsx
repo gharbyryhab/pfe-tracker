@@ -1,6 +1,7 @@
+// pages/team-b/ReportVersionPage.jsx
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import { useReportVersion } from '../../hooks/useReportVersion';
+import { useReportVersion } from '../../hooks/team-b/useReportVersion';
 import { useAuthStore } from '../../store/authStore';
 import { projectApi } from '../../api/projects';
 import AppLayout from '../../components/shared/AppLayout';
@@ -377,7 +378,7 @@ const ReportVersionPage = () => {
             </div>
           </div>
           
-          {/* Barre de recherche avec Input partagé */}
+          {/* Barre de recherche */}
           <div className="flex gap-3">
             <div className="relative">
               <Input
