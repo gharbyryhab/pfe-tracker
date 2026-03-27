@@ -6,6 +6,7 @@ import { meetingApi } from "../../api/team-d/meetings";
 import { ROLES } from "../../constants";
 
 export const useMeetings = (projectId = null) => {
+  // remarque 
   // ── authStore ──────────────────────────────────────────────────
   // On récupère token ET user pour savoir le rôle
   // user.role détermine quel endpoint GET on appelle
