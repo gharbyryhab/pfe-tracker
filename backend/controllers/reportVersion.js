@@ -27,7 +27,7 @@ export const uploadReportVersion = async (req, res, next) => {
   let uploadedFilePath = null;
   
   try {
-    const { title, projectId, fileName } = req.body;  // ← fileName au lieu de displayName
+    const { title, projectId, fileName } = req.body;
 
     if (!req.file) {
       return res.status(400).json({ 
@@ -49,22 +49,17 @@ export const uploadReportVersion = async (req, res, next) => {
 
     const versionNumber = lastVersion ? lastVersion.versionNumber + 1 : 1;
 
-    // Determine base filename for storage
     let baseFileName;
     if (fileName && fileName.trim()) {
-      // Case 1: User provided custom filename
       baseFileName = fileName.trim();
     } else {
-      // Case 2: Use original uploaded filename (without extension)
       const originalName = req.file.originalname;
       baseFileName = path.parse(originalName).name;
     }
 
-    // Generate unique stored filename
     const finalFileName = generateUniqueFilename(baseFileName, versionNumber);
     const finalFilePath = path.join(UPLOAD_DIR, finalFileName);
 
-    // Move file to final location
     await fs.promises.rename(uploadedFilePath, finalFilePath);
     uploadedFilePath = finalFilePath;
 
@@ -72,14 +67,15 @@ export const uploadReportVersion = async (req, res, next) => {
 
     const reportVersion = new ReportVersion({
       title,
-      fileName: baseFileName,  // ← Store user's chosen name
+      fileName: baseFileName,
       storedFileName: finalFileName,
       path: finalFilePath,
       versionNumber,
       projectId,
       submissionDate: new Date(),
       fileSize: fileStats.size,
-      mimeType: "application/pdf"
+      mimeType: "application/pdf",
+      downloadCount: 0
     });
 
     await reportVersion.save();
@@ -168,12 +164,18 @@ export const downloadReportFile = async (req, res, next) => {
       throw new NotFoundError("ReportVersion");
     }
 
-    if (!fs.existsSync(reportVersion.path)) {
+    const filePath = path.join(UPLOAD_DIR, reportVersion.storedFileName || path.basename(reportVersion.path));
+    
+    if (!fs.existsSync(filePath)) {
       return res.status(404).json({
         status: "error",
         message: "File not found on server"
       });
     }
+
+    await ReportVersion.findByIdAndUpdate(reportId, {
+      $inc: { downloadCount: 1 }
+    });
 
     await Log.create({
       eventType: "REPORT_DOWNLOAD",
@@ -188,9 +190,8 @@ export const downloadReportFile = async (req, res, next) => {
       }
     });
 
-    // Send file with user's chosen name
     res.download(
-      reportVersion.path,
+      filePath,
       `${reportVersion.fileName}_v${reportVersion.versionNumber}.pdf`,
       (err) => {
         if (err) {
@@ -243,6 +244,109 @@ export const updateReportVersion = async (req, res, next) => {
   }
 };
 
+export const replaceReportFile = async (req, res, next) => {
+  let uploadedFilePath = null;
+  
+  try {
+    const { reportId } = req.params;
+    const { title, fileName } = req.body;
+
+    if (!req.file) {
+      return res.status(400).json({ 
+        status: "error",
+        message: "PDF file is required" 
+      });
+    }
+
+    uploadedFilePath = req.file.path;
+
+    const existingReport = await ReportVersion.findById(reportId);
+    if (!existingReport) {
+      throw new NotFoundError("ReportVersion");
+    }
+
+    let baseFileName;
+    if (fileName && fileName.trim()) {
+      baseFileName = fileName.trim();
+    } else if (title && title.trim()) {
+      baseFileName = title.trim();
+    } else {
+      baseFileName = existingReport.fileName;
+    }
+
+    const sanitizedBaseName = baseFileName
+      .replace(/[^a-z0-9]/gi, '_')
+      .toLowerCase()
+      .trim();
+    
+    const timestamp = Date.now();
+    const uniqueId = Math.random().toString(36).substring(2, 10);
+    const newFileName = `${sanitizedBaseName}_v${existingReport.versionNumber}_${timestamp}_${uniqueId}.pdf`;
+    const newFilePath = path.join(UPLOAD_DIR, newFileName);
+
+    await fs.promises.rename(uploadedFilePath, newFilePath);
+    uploadedFilePath = newFilePath;
+
+    const fileStats = await fs.promises.stat(newFilePath);
+
+    // Delete old file
+    if (existingReport.path && fs.existsSync(existingReport.path)) {
+      try {
+        await fs.promises.unlink(existingReport.path);
+        console.log(`Deleted old file: ${existingReport.path}`);
+      } catch (unlinkError) {
+        console.error(`Error deleting old file:`, unlinkError);
+      }
+    }
+
+    const updateData = {
+      storedFileName: newFileName,
+      path: newFilePath,
+      fileSize: fileStats.size,
+      mimeType: "application/pdf"
+    };
+    
+    if (title && title.trim()) updateData.title = title.trim();
+    if (fileName && fileName.trim()) updateData.fileName = fileName.trim();
+
+    const updatedReport = await ReportVersion.findByIdAndUpdate(
+      reportId,
+      updateData,
+      { new: true, runValidators: true }
+    ).populate("projectId", "title description");
+
+    await Log.create({
+      eventType: "REPORT_REPLACEMENT",
+      eventDate: new Date(),
+      description: `Report "${updatedReport.title}" (v${updatedReport.versionNumber}) file replaced`,
+      projectId: updatedReport.projectId._id,
+      userId: req.auth?.userId,
+      metadata: {
+        oldFileName: existingReport.storedFileName,
+        newFileName: newFileName,
+        fileSize: fileStats.size,
+        versionNumber: updatedReport.versionNumber
+      }
+    });
+
+    res.status(200).json({
+      status: "success",
+      data: updatedReport,
+      fileUrl: `/uploads/reports/${newFileName}`,
+      message: "File replaced successfully"
+    });
+  } catch (error) {
+    if (uploadedFilePath && fs.existsSync(uploadedFilePath)) {
+      try {
+        await fs.promises.unlink(uploadedFilePath);
+      } catch (unlinkError) {
+        console.error("Error cleaning up file:", unlinkError);
+      }
+    }
+    next(error);
+  }
+};
+
 export const deleteReportVersion = async (req, res, next) => {
   try {
     const { reportId } = req.params;
@@ -252,10 +356,11 @@ export const deleteReportVersion = async (req, res, next) => {
       throw new NotFoundError("ReportVersion");
     }
 
-    if (reportVersion.path && fs.existsSync(reportVersion.path)) {
+    const filePath = path.join(UPLOAD_DIR, reportVersion.storedFileName || path.basename(reportVersion.path));
+    if (fs.existsSync(filePath)) {
       try {
-        await fs.promises.unlink(reportVersion.path);
-        console.log(`Deleted file: ${reportVersion.path}`);
+        await fs.promises.unlink(filePath);
+        console.log(`Deleted file: ${filePath}`);
       } catch (unlinkError) {
         console.error(`Error deleting file:`, unlinkError);
       }

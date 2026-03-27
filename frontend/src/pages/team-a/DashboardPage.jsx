@@ -3,6 +3,8 @@ import { useAuthStore } from "../../store/authStore";
 import AppLayout from "../../components/shared/AppLayout";
 import Card from "../../components/shared/Card";
 import { FolderOpen, Zap, Calendar, ClipboardList, BarChart2, CheckCircle } from "lucide-react";
+import { useState, useEffect } from "react";
+import { projectApi } from "../../api/projects";
 
 const dashboardItems = [
   {
@@ -30,10 +32,10 @@ const dashboardItems = [
     icon: <ClipboardList className="h-5 w-5 text-primary-600" />,
   },
   {
-    path: "/reports",
     label: "Reports",
     description: "Report versions",
     icon: <BarChart2 className="h-5 w-5 text-primary-600" />,
+    isReports: true,
   },
   {
     path: "/validations",
@@ -44,13 +46,43 @@ const dashboardItems = [
 ];
 
 export default function DashboardPage() {
-  const { user } = useAuthStore();
+  const { user, token } = useAuthStore();
   const navigate = useNavigate();
+  const [projectId, setProjectId] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchProject = async () => {
+      if (!token) return;
+      
+      try {
+        const projects = await projectApi.getAll(token);
+        if (projects && projects.length > 0) {
+          setProjectId(projects[0]._id);
+        }
+      } catch (error) {
+        console.error("Failed to load projects:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchProject();
+  }, [token]);
+
+  const handleCardClick = (item) => {
+    if (item.isReports) {
+      if (projectId) {
+        navigate(`/team-b/projects/${projectId}/report-versions`);
+      } else {
+        alert("No project found. Please create a project first.");
+      }
+    } else if (item.path) {
+      navigate(item.path);
+    }
+  };
 
   return (
     <AppLayout title="PFE Project Management Platform">
-
-      {/* Header */}
       <div className="mb-8">
         <h2 className="text-2xl font-bold text-gray-800 mb-1">
           Hello, {user?.name} 👋
@@ -60,13 +92,12 @@ export default function DashboardPage() {
         </p>
       </div>
 
-      {/* Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {dashboardItems.map((item) => (
           <Card
-            key={item.path}
+            key={item.label}
             variant="interactive"
-            onClick={() => navigate(item.path)}
+            onClick={() => handleCardClick(item)}
           >
             <Card.Header>
               <div>
@@ -80,7 +111,6 @@ export default function DashboardPage() {
           </Card>
         ))}
       </div>
-
     </AppLayout>
   );
 }
