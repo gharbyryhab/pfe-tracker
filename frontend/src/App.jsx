@@ -1,3 +1,4 @@
+// App.jsx
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { useAuthStore } from "./store/authStore";
 
@@ -70,9 +71,9 @@ export default function App() {
         {/* Meetings */}
         <Route path="/meetings" element={<PrivateRoute><MeetingsPage /></PrivateRoute>} />
 
-        {/* Team B - Report Versions */}
+        {/* Reports - URL sémantique sans team-b */}
         <Route
-          path="/team-b/projects/:projectId/report-versions"
+          path="/projects/:projectId/report-versions"
           element={<PrivateRoute><ReportVersionPage /></PrivateRoute>}
         />
 
