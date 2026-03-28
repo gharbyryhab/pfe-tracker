@@ -10,11 +10,19 @@ export const getSprintStatus = (startDate, endDate) => {
   return { label: "Active", color: "bg-green-100 text-green-700", dot: "bg-green-400" };
 };
 
-export const getSprintProgress = (startDate, endDate) => {
-  const now = new Date();
+export function getSprintProgress(startDate, endDate, progress = null) {
+  // Progress basé sur les tâches vient du backend
+  if (progress !== null && progress !== undefined) return progress;
+
+  // Fallback temporel si pas de données tâches
   const start = new Date(startDate);
-  const end = new Date(endDate);
-  if (now <= start) return 0;
-  if (now >= end) return 100;
-  return Math.round(((now - start) / (end - start)) * 100);
-};
+  const end   = new Date(endDate);
+  const today = new Date();
+
+  if (today < start) return 0;
+  if (today > end)   return 100;
+
+  const total   = end - start;
+  const elapsed = today - start;
+  return Math.round((elapsed / total) * 100);
+}
