@@ -43,13 +43,9 @@ const ROLE_PILL_LABEL = {
 const validateProfileForm = (f) => {
   const errors = {};
   const name = f.name?.trim() || "";
-  const email = f.email?.trim() || "";
   if (!name) errors.name = "Name is required";
   else if (name.length < 3) errors.name = "Name must be at least 3 characters";
   else if (name.length > 100) errors.name = "Name must be at most 100 characters";
-  if (!email) errors.email = "Email is required";
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-    errors.email = "Enter a valid email address";
   return errors;
 };
 
@@ -57,7 +53,7 @@ export default function SettingsPage() {
   const navigate = useNavigate();
   const { user, token, updatePhoto, updateUser, logout } = useAuthStore();
 
-  const [profileForm, setProfileForm] = useState({ name: "", email: "" });
+  const [profileForm, setProfileForm] = useState({ name: "" });
   const [profileErrors, setProfileErrors] = useState({});
   const [profileApiError, setProfileApiError] = useState("");
   const [profileSaving, setProfileSaving] = useState(false);
@@ -70,7 +66,6 @@ export default function SettingsPage() {
     if (user) {
       setProfileForm({
         name: user.name ?? "",
-        email: user.email ?? "",
       });
       setProfileErrors({});
       setProfileApiError("");
@@ -123,7 +118,6 @@ export default function SettingsPage() {
     try {
       const updated = await updateProfileApi(token, {
         name: profileForm.name.trim(),
-        email: profileForm.email.trim(),
       });
       updateUser({
         name: updated.name,
@@ -239,18 +233,12 @@ export default function SettingsPage() {
               <Input
                 label="Email address"
                 type="email"
-                value={profileForm.email}
-                onChange={(e) => {
-                  setProfileForm({ ...profileForm, email: e.target.value });
-                  setProfileErrors({ ...profileErrors, email: "" });
-                  setProfileApiError("");
-                  setProfileSuccess(false);
-                }}
+                value={user?.email ?? ""}
+                readOnly
                 placeholder="you@example.com"
-                error={profileErrors.email}
-                required
                 iconLeft={<Mail className="h-4 w-4" />}
                 autoComplete="email"
+                hint="Email cannot be changed here. Contact your administrator if it needs updating."
               />
 
               {profileApiError && (

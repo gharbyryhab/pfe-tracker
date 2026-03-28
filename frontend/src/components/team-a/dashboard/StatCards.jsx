@@ -43,18 +43,19 @@ function nextMeetingHeadline(nextMeeting) {
     const days = Math.floor(hoursLeft / 24);
     return { kind: "days", text: `${days} day${days === 1 ? "" : "s"}` };
   }
-  const h = Math.floor(ms / (1000 * 60 * 60));
-  const m = Math.max(
-    0,
-    Math.floor((ms % (1000 * 60 * 60)) / (1000 * 60))
-  );
-  return { kind: "soon", text: `${h}h ${m}m` };
+  const dateStr = d.toLocaleDateString("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+  return { kind: "soon", text: dateStr };
 }
 
 const cardShell =
   "flex h-full flex-col justify-between rounded-2xl border border-gray-100 bg-white p-5 shadow-sm";
 
-export default function StatCards({ overview }) {
+export default function StatCards({ overview, showMeetingCard = true }) {
   const o = overview ?? {};
   const doneTasks = o.doneTasks ?? 0;
   const totalTasks = o.totalTasks ?? 0;
@@ -113,33 +114,39 @@ export default function StatCards({ overview }) {
         <p className="text-sm text-gray-600">tasks awaiting review</p>
       </div>
 
-      <div className={cardShell}>
-        <div>
-          <div className="mb-3 flex items-center gap-2">
-            <CalendarClock
-              className="h-5 w-5 shrink-0 text-primary-500"
-              aria-hidden
-            />
-            <h3 className="text-xs font-semibold uppercase tracking-widest text-gray-400">
-              Next Meeting
-            </h3>
+      {showMeetingCard ? (
+        <div className={cardShell}>
+          <div>
+            <div className="mb-3 flex items-center gap-2">
+              <CalendarClock
+                className="h-5 w-5 shrink-0 text-primary-500"
+                aria-hidden
+              />
+              <h3 className="text-xs font-semibold uppercase tracking-widest text-gray-400">
+                Next Meeting
+              </h3>
+            </div>
+            {!nextMeeting || !headline || headline.kind === "past" ? null : (
+              <p
+                className={`text-2xl font-bold ${
+                  headline.kind === "soon"
+                    ? "text-primary-600"
+                    : "text-gray-900"
+                }`}
+              >
+                {headline.text}
+              </p>
+            )}
           </div>
-          {!nextMeeting || !headline || headline.kind === "past" ? null : headline.kind === "soon" ? (
-            <p className="text-2xl font-bold text-primary-600">
-              {headline.text}
-            </p>
+          {!nextMeeting || !headline || headline.kind === "past" ? (
+            <p className="text-sm text-gray-400">No upcoming meetings</p>
           ) : (
-            <p className="text-2xl font-bold text-gray-900">{headline.text}</p>
+            <p className="truncate text-sm text-gray-600" title={subject}>
+              {subject || "—"}
+            </p>
           )}
         </div>
-        {!nextMeeting || !headline || headline.kind === "past" ? (
-          <p className="text-sm text-gray-400">No upcoming meetings</p>
-        ) : (
-          <p className="truncate text-sm text-gray-600" title={subject}>
-            {subject || "—"}
-          </p>
-        )}
-      </div>
+      ) : null}
     </div>
   );
 }

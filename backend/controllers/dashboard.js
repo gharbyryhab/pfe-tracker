@@ -12,8 +12,10 @@ const makeEvent = (type, date, data) => ({ type, date, data });
 
 /**
  * Construit les événements du journal pour une liste de projets
+ * @param {{ includeMeetings?: boolean }} [options] — company_supervisor: includeMeetings false
  */
-async function buildJournalEvents(projectIds, month, year) {
+async function buildJournalEvents(projectIds, month, year, options = {}) {
+  const includeMeetings = options.includeMeetings !== false;
   const pids = projectIds.map((id) =>
     typeof id === "string" ? new mongoose.Types.ObjectId(id) : id
   );
@@ -52,11 +54,14 @@ async function buildJournalEvents(projectIds, month, year) {
     .lean();
   const taskIds = tasks.map((t) => t._id);
 
-  let meetingQuery = { projectId: { $in: pids } };
-  if (Object.keys(dateFilter).length) meetingQuery.date = dateFilter;
-  const meetings = await Meeting.find(meetingQuery)
-    .select("date subject agenda meetingSummary taskId reportVersionId projectId")
-    .lean();
+  let meetings = [];
+  if (includeMeetings) {
+    let meetingQuery = { projectId: { $in: pids } };
+    if (Object.keys(dateFilter).length) meetingQuery.date = dateFilter;
+    meetings = await Meeting.find(meetingQuery)
+      .select("date subject agenda meetingSummary taskId reportVersionId projectId")
+      .lean();
+  }
 
   let reportQuery = { projectId: { $in: pids } };
   if (Object.keys(dateFilter).length)
@@ -244,7 +249,9 @@ export const getJournal = async (req, res, next) => {
       return res.status(200).json({ journal: [] });
     }
 
-    const events = await buildJournalEvents(projectIds, month, year);
+    const events = await buildJournalEvents(projectIds, month, year, {
+      includeMeetings: role !== "company_supervisor",
+    });
     res.status(200).json({ journal: events });
   } catch (e) {
     next(e);
@@ -282,7 +289,9 @@ export const getTimeline = async (req, res, next) => {
       }
     }
 
-    const events = await buildJournalEvents([projectId], month, year);
+    const events = await buildJournalEvents([projectId], month, year, {
+      includeMeetings: role !== "company_supervisor",
+    });
     res.status(200).json({ journal: events });
   } catch (e) {
     next(e);
@@ -475,28 +484,51 @@ export const getOverview = async (req, res, next) => {
       }
     }
 
-    // Dernières réunions : 5 plus récentes, triées du plus récent au plus ancien
-    const lastMeetings = await Meeting.find({ projectId: pid })
-      .sort({ date: -1 })
-      .limit(5)
-      .select("_id date subject agenda meetingSummary")
-      .lean();
+    // Dernières réunions — jamais exposées aux company_supervisor
+    let lastMeetings = [];
+    let nextMeeting = null;
+    if (role !== "company_supervisor") {
+      lastMeetings = await Meeting.find({ projectId: pid })
+        .sort({ date: -1 })
+        .limit(5)
+        .select("_id date subject agenda meetingSummary")
+        .lean();
+
+      const nextMeetingDocs = await Meeting.find({
+        projectId: pid,
+        date: { $gte: new Date() },
+      })
+        .sort({ date: 1 })
+        .limit(1)
+        .select("_id date subject agenda")
+        .lean();
+      nextMeeting = nextMeetingDocs[0] ?? null;
+    }
 
     const latestReports = await ReportVersion.find({ projectId: pid })
-      .sort({ submissionDate: -1 })
+      .sort({ versionNumber: -1 })
       .limit(5)
-      .select("_id title versionNumber submissionDate fileName isValidated")
-      .lean();
+      .select("_id title versionNumber submissionDate fileName isValidated validations")
+      .populate({
+        path: "validations",
+        select: "status validationDate",
+        options: { sort: { validationDate: -1 } },
+      });
 
-    const nextMeetingDocs = await Meeting.find({
-      projectId: pid,
-      date: { $gte: new Date() },
-    })
-      .sort({ date: 1 })
-      .limit(1)
-      .select("_id date subject agenda")
-      .lean();
-    const nextMeeting = nextMeetingDocs[0] ?? null;
+    const reportsWithStatus = latestReports.map((r) => {
+      const rObj = r.toObject();
+      let validationStatus = "pending";
+      if (r.validations && r.validations.length > 0) {
+        const last = r.validations[r.validations.length - 1];
+        validationStatus =
+          last.status === true
+            ? "validated"
+            : last.status === false
+              ? "rejected"
+              : "pending";
+      }
+      return { ...rObj, validationStatus };
+    });
 
     res.status(200).json({
       project: {
@@ -513,7 +545,7 @@ export const getOverview = async (req, res, next) => {
       blockedTasks,
       pendingValidations,
       lastMeetings,
-      latestReports,
+      latestReports: reportsWithStatus,
       nextMeeting,
     });
   } catch (e) {

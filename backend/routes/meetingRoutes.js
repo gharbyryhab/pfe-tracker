@@ -1,7 +1,11 @@
 import express from "express";
 import * as meetingController from "../controllers/meetingController.js";
 import { validate } from "../middlewares/validate.js";
-import { loggedMiddleware, isStudent } from "../middlewares/auth.js";
+import {
+  loggedMiddleware,
+  isStudent,
+  forbidCompanySupervisor,
+} from "../middlewares/auth.js";
 import {
   createMeetingSchema,
   updateMeetingSchema,
@@ -184,6 +188,7 @@ router.post(
 router.get(
   "/project/:projectId",
   loggedMiddleware,
+  forbidCompanySupervisor,
   validate({ params: projectIdParamSchema }),
   meetingController.getMeetingsByProject
 );
@@ -243,6 +248,7 @@ router.get(
 router.get(
   "/:meetingId",
   loggedMiddleware,
+  forbidCompanySupervisor,
   validate({ params: idParamSchema }),
   meetingController.getMeetingById
 );

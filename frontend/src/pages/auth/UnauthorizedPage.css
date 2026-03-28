@@ -1,0 +1,298 @@
+/* Gandalf 403 — adapted from CodePen; scoped under .forbidden-page */
+
+@keyframes forbidden-floating {
+  to {
+    top: 1.5rem;
+  }
+}
+
+.forbidden-page {
+  min-height: 100vh;
+  background: radial-gradient(
+      ellipse 80% 50% at 50% -20%,
+      rgba(99, 102, 241, 0.15),
+      transparent 55%
+    ),
+    #000;
+  color: #e0e7ff;
+  text-align: center;
+  font-size: 1.05rem;
+  padding: 2rem 1rem 3rem;
+}
+
+.forbidden-page .message {
+  max-width: 700px;
+  margin: 3rem auto 0;
+}
+
+.forbidden-page .message h1 {
+  font-size: clamp(1.5rem, 4vw, 2.25rem);
+  font-weight: 700;
+  color: #eef2ff;
+  margin-bottom: 1rem;
+  letter-spacing: -0.02em;
+}
+
+.forbidden-page .message p {
+  color: #a5b4fc;
+  line-height: 1.65;
+  margin: 0;
+}
+
+.forbidden-page .message .accent {
+  color: #818cf8;
+}
+
+/* ─── Gandalf ─── */
+.forbidden-page .gandalf {
+  position: relative;
+  width: 400px;
+  height: 400px;
+  margin: 0 auto;
+  top: 1rem;
+  animation: forbidden-floating 1s infinite alternate ease-in-out;
+}
+
+.forbidden-page .gandalf div {
+  position: absolute;
+}
+
+.forbidden-page .gandalf::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 400px;
+  height: 400px;
+  background-color: #1a2130;
+  border-radius: 50%;
+}
+
+.forbidden-page .gandalf .fireball {
+  bottom: -10px;
+  left: 50px;
+  width: 300px;
+  height: 100px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at center,
+    #efac41 0%,
+    #de8531 35%,
+    #6c1305 65%,
+    #000 100%
+  );
+  border: 5px solid #000;
+}
+
+.forbidden-page .gandalf .skirt {
+  bottom: 50px;
+  left: 100px;
+  border-bottom: 230px solid #ededed;
+  border-left: 100px solid transparent;
+  border-right: 100px solid transparent;
+  filter: drop-shadow(0 0 6px #d4d4d4);
+}
+
+.forbidden-page .gandalf .skirt::before {
+  content: "";
+  position: absolute;
+  background-color: #ededed;
+  width: 100px;
+  height: 21px;
+  top: 230px;
+  left: 0;
+  border-bottom-right-radius: 180%;
+  border-bottom-left-radius: 100%;
+}
+
+.forbidden-page .gandalf .skirt::after {
+  content: "";
+  position: absolute;
+  background-color: #ededed;
+  width: 100px;
+  height: 28px;
+  top: 230px;
+  left: -100px;
+  border-bottom-right-radius: 80%;
+  border-bottom-left-radius: 180%;
+}
+
+.forbidden-page .gandalf .sleeves::before,
+.forbidden-page .gandalf .sleeves::after {
+  content: "";
+  position: absolute;
+  border-bottom: 70px solid #ededed;
+  filter: drop-shadow(0 0 6px #d4d4d4);
+}
+
+.forbidden-page .gandalf .sleeves::before {
+  top: 130px;
+  left: 191px;
+  border-left: 100px solid transparent;
+  border-right: 40px solid transparent;
+  transform: rotate(-34deg);
+}
+
+.forbidden-page .gandalf .sleeves::after {
+  top: 127px;
+  left: 70px;
+  border-left: 40px solid transparent;
+  border-right: 100px solid transparent;
+  transform: rotate(41deg);
+}
+
+.forbidden-page .gandalf .shoulders {
+  background-color: #ededed;
+  border-radius: 50%;
+  width: 100px;
+  height: 130px;
+  left: 150px;
+  top: 120px;
+}
+
+.forbidden-page .gandalf .shoulders .hand {
+  width: 33px;
+  height: 26px;
+  border-radius: 50%;
+  background-color: #ffd8ad;
+  top: -6px;
+}
+
+.forbidden-page .gandalf .shoulders .hand.left {
+  left: -70px;
+  transform: rotate(-20deg);
+}
+
+.forbidden-page .gandalf .shoulders .hand.left::after {
+  content: "";
+  position: absolute;
+  background-color: #e6e6e6;
+  width: 126px;
+  height: 8px;
+  border-radius: 4px;
+  transform: rotate(-105deg);
+  transform-origin: bottom;
+  top: -48px;
+  left: -56px;
+}
+
+.forbidden-page .gandalf .shoulders .hand.right {
+  right: -70px;
+  transform: rotate(20deg);
+}
+
+.forbidden-page .gandalf .shoulders .hand.right::after {
+  content: "";
+  position: absolute;
+  background-color: #bf5507;
+  width: 250px;
+  height: 5px;
+  border-radius: 2.5px;
+  transform: rotate(-78deg);
+  transform-origin: left;
+  bottom: -100px;
+  left: 0;
+}
+
+.forbidden-page .gandalf .head {
+  width: 80px;
+  height: 90px;
+  top: 80px;
+  left: 160px;
+  background-color: #ffd8ad;
+  border-radius: 50%;
+}
+
+.forbidden-page .gandalf .head::before,
+.forbidden-page .gandalf .head::after {
+  content: "";
+  position: absolute;
+  background-color: #000;
+}
+
+.forbidden-page .gandalf .head::before {
+  width: 13px;
+  height: 5px;
+  border-radius: 3px;
+  top: 42px;
+  left: 22px;
+  transform: rotate(19deg);
+}
+
+.forbidden-page .gandalf .head::after {
+  width: 13px;
+  height: 5px;
+  border-radius: 3px;
+  top: 42px;
+  right: 22px;
+  transform: rotate(-19deg);
+}
+
+.forbidden-page .gandalf .head .hair {
+  width: 70px;
+  height: 30px;
+  background-color: #c2beb5;
+  border-radius: 50%;
+  top: 0;
+  left: 5px;
+}
+
+.forbidden-page .gandalf .head .hair::before,
+.forbidden-page .gandalf .head .hair::after {
+  content: "";
+  position: absolute;
+  background-color: #c2beb5;
+  filter: drop-shadow(2px 5px 0 #afa89a);
+}
+
+.forbidden-page .gandalf .head .hair::before {
+  top: 13px;
+  left: -16px;
+  width: 25px;
+  height: 100px;
+  border-top-left-radius: 34px;
+  border-top-right-radius: 15px;
+  border-bottom-left-radius: 100px;
+  border-bottom-right-radius: 20px;
+  transform: rotate(8deg);
+}
+
+.forbidden-page .gandalf .head .hair::after {
+  top: 13px;
+  right: -16px;
+  width: 25px;
+  height: 100px;
+  border-top-left-radius: 15px;
+  border-top-right-radius: 34px;
+  border-bottom-left-radius: 20px;
+  border-bottom-right-radius: 100px;
+  transform: rotate(-10deg);
+}
+
+.forbidden-page .gandalf .head .beard {
+  top: 64px;
+  left: 5px;
+  border-top: 80px solid #c2beb5;
+  border-left: 35px solid transparent;
+  border-right: 35px solid transparent;
+  border-radius: 30px;
+  filter: drop-shadow(2px 5px 0 #afa89a);
+}
+
+.forbidden-page .gandalf .head .beard::before {
+  content: "";
+  position: absolute;
+  background-color: pink;
+  width: 20px;
+  height: 5px;
+  border-radius: 40%;
+  top: -70px;
+  left: -9px;
+}
+
+@media (max-width: 480px) {
+  .forbidden-page .gandalf {
+    transform: scale(0.72);
+    transform-origin: top center;
+  }
+}

@@ -2,6 +2,7 @@ import { useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { ScrollText } from "lucide-react";
 import AppLayout from "../../components/shared/AppLayout";
+import PageHeroHeader from "../../components/team-a/dashboard/PageHeroHeader";
 import { useAuthStore } from "../../store/authStore";
 import { useDashboardStore } from "../../store/dashboardStore";
 import TimelineFilters from "../../components/team-a/dashboard/timeline/TimelineFilters";
@@ -26,6 +27,19 @@ export default function TimelinePage() {
 
   const isSupervisor =
     role === "academic_supervisor" || role === "company_supervisor";
+
+  const timelineExcludeTypes =
+    role === "company_supervisor" ? ["meeting"] : [];
+
+  useEffect(() => {
+    if (role !== "company_supervisor") return;
+    const jf = useDashboardStore.getState().journalFilters;
+    const f = jf.filter((t) => t !== "meeting");
+    if (f.length === jf.length) return;
+    setJournalFilters(
+      f.length ? f : ["status_change", "validation", "report"]
+    );
+  }, [role, setJournalFilters]);
 
   useEffect(() => {
     if (!selectedProject?._id) return;
@@ -69,51 +83,34 @@ export default function TimelinePage() {
 
   const projectTitle = selectedProject.title ?? "—";
 
+  const eventCount = filteredEvents.length;
+
   return (
     <AppLayout title="Timeline">
       <div className={`${MAIN_BLEED} min-h-screen bg-gray-50`}>
-        <div className="relative overflow-hidden border-b border-gray-100 bg-white px-8 py-8">
-          <div
-            className="pointer-events-none absolute -right-10 -top-10 h-64 w-64 rounded-full bg-primary-50 opacity-60"
-            aria-hidden
-          />
-          <div
-            className="pointer-events-none absolute right-32 top-6 h-24 w-24 rounded-full bg-primary-100 opacity-40"
-            aria-hidden
-          />
-          <div className="relative z-10 mx-auto max-w-4xl">
-            <div className="flex items-center justify-between gap-4">
-              <div className="min-w-0 flex-1">
-                <div className="mb-2 text-xs font-medium text-gray-400">
-                  <Link
-                    to="/dashboard"
-                    className="transition hover:text-primary-500 focus:outline-none focus-visible:underline"
-                  >
-                    Dashboard
-                  </Link>
-                  <span className="text-gray-300"> / Timeline</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-600 shadow-sm">
-                    <ScrollText
-                      className="h-5 w-5 text-white"
-                      aria-hidden
-                    />
-                  </div>
-                  <h1 className="min-w-0 text-3xl font-bold text-gray-900">
-                    Project Chronicle
-                  </h1>
-                </div>
-                <p className="mt-1 text-sm text-gray-400 ml-[3.25rem]">
-                  {projectTitle}
-                </p>
-              </div>
-              <div className="shrink-0 rounded-full bg-primary-600 px-5 py-2 text-sm font-semibold text-white shadow-sm">
-                ({journal.length} event{journal.length === 1 ? "" : "s"})
-              </div>
+        <PageHeroHeader
+          maxWidthClass="max-w-4xl"
+          icon={ScrollText}
+          title="Project Chronicle"
+          subtitle={projectTitle}
+          breadcrumb={
+            <>
+              <Link
+                to="/dashboard"
+                className="font-medium text-gray-600 transition hover:text-primary-600 focus:outline-none focus-visible:underline"
+              >
+                Dashboard
+              </Link>
+              <span className="text-gray-300"> / </span>
+              <span className="text-gray-400">Timeline</span>
+            </>
+          }
+          rightSlot={
+            <div className="rounded-full bg-primary-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-500/25">
+              ({eventCount} event{eventCount === 1 ? "" : "s"})
             </div>
-          </div>
-        </div>
+          }
+        />
 
         <div className="mx-auto max-w-4xl px-6 py-8 sm:px-7">
           <TimelineFilters
@@ -122,6 +119,7 @@ export default function TimelinePage() {
             month={journalMonth}
             year={journalYear}
             onPeriodChange={(month, year) => setJournalPeriod(month, year)}
+            excludeTypes={timelineExcludeTypes}
           />
 
           {journalError ? (

@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { LayoutDashboard } from "lucide-react";
 import AppLayout from "../../components/shared/AppLayout";
+import PageHeroHeader from "../../components/team-a/dashboard/PageHeroHeader";
 import { useAuthStore } from "../../store/authStore";
 import { useDashboardStore } from "../../store/dashboardStore";
 import ProjectList from "../../components/team-a/dashboard/ProjectList";
@@ -13,41 +15,60 @@ import ReportStatus from "../../components/team-a/dashboard/ReportStatus";
 import BlockedTasks from "../../components/team-a/dashboard/BlockedTasks";
 import PendingValidations from "../../components/team-a/dashboard/PendingValidations";
 
-function DashboardView({ selectedProject, overview, journal }) {
+function DashboardView({ selectedProject, overview, journal, role }) {
   const o = overview ?? {};
   const projectTitle =
     selectedProject?.title ?? o?.project?.title ?? "—";
+  const isCompanySupervisor = role === "company_supervisor";
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="mx-auto max-w-7xl px-6 py-8">
-        <header className="mb-6 flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
-            <p className="text-sm text-gray-500">{projectTitle}</p>
-          </div>
+    <div className="-mx-6 -mt-6 min-h-screen bg-gray-50">
+      <PageHeroHeader
+        icon={LayoutDashboard}
+        title="Dashboard"
+        subtitle={projectTitle}
+        breadcrumb={
+          <>
+            <span className="font-medium text-gray-600">Dashboard</span>
+            <span className="text-gray-300"> / </span>
+            <span className="text-gray-400">Overview</span>
+          </>
+        }
+        rightSlot={
           <Link
             to="/timeline"
-            className="mt-2 text-sm font-medium text-primary-600 hover:text-primary-700 sm:mt-0"
+            className="inline-flex items-center rounded-full bg-primary-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-500/25 transition hover:bg-primary-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
           >
-            View Timeline →
+            View timeline →
           </Link>
-        </header>
+        }
+      />
 
-        <div className="mb-5 grid grid-cols-4 gap-5 items-stretch">
+      <div className="mx-auto max-w-7xl px-6 py-8">
+        <div
+          className={`mb-5 grid gap-5 items-stretch ${
+            isCompanySupervisor ? "grid-cols-3" : "grid-cols-4"
+          }`}
+        >
           <div className="col-span-1 h-full min-h-0">
             <HeroProgressCard projectProgress={o.projectProgress ?? 0} />
           </div>
           <div className="col-span-2 h-full min-h-0">
             <SprintProgressCard hierarchy={o.hierarchy} />
           </div>
-          <div className="col-span-1 h-full min-h-0">
-            <UpcomingMeetings lastMeetings={o.lastMeetings} />
-          </div>
+          {!isCompanySupervisor ? (
+            <div className="col-span-1 h-full min-h-0">
+              <UpcomingMeetings lastMeetings={o.lastMeetings} />
+            </div>
+          ) : null}
         </div>
 
-        <div className="mb-5 grid grid-cols-3 gap-5 items-stretch">
-          <StatCards overview={o} />
+        <div
+          className={`mb-5 grid gap-5 items-stretch ${
+            isCompanySupervisor ? "grid-cols-2" : "grid-cols-3"
+          }`}
+        >
+          <StatCards overview={o} showMeetingCard={!isCompanySupervisor} />
         </div>
 
         <div className="mb-5 grid grid-cols-4 gap-5 items-stretch">
@@ -127,6 +148,7 @@ export default function DashboardPage() {
           selectedProject={selectedProject}
           overview={overview}
           journal={journal}
+          role={role}
         />
       ) : isSupervisor ? (
         !selectedProject ? (
@@ -150,6 +172,7 @@ export default function DashboardPage() {
               selectedProject={selectedProject}
               overview={overview}
               journal={journal}
+              role={role}
             />
           </div>
         )
@@ -158,6 +181,7 @@ export default function DashboardPage() {
           selectedProject={selectedProject}
           overview={overview}
           journal={journal}
+          role={role}
         />
       )}
     </AppLayout>

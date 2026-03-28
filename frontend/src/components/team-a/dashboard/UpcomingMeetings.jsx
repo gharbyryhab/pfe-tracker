@@ -2,29 +2,11 @@ function formatMeetingLine(dateValue) {
   if (dateValue == null) return "—";
   const d = new Date(dateValue);
   if (Number.isNaN(d.getTime())) return "—";
-  const h = d.getHours();
-  const m = d.getMinutes();
-  const s = d.getSeconds();
-  const ms = d.getMilliseconds();
-  const isMidnight =
-    h === 0 && m === 0 && s === 0 && ms === 0;
-
-  if (isMidnight) {
-    return `Meeting day: ${d.toLocaleDateString("en-GB", {
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    })}`;
-  }
-
-  return `Meeting time ${d.toLocaleString("en-GB", {
+  return `Meeting day: ${d.toLocaleDateString("en-GB", {
     weekday: "short",
     day: "numeric",
     month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
+    year: "numeric",
   })}`;
 }
 
