@@ -70,32 +70,32 @@ export default function StudentsProjectsListPage() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {projects.map((project) => (
-              <Card
-                key={project._id}
-                onClick={() =>
-                  navigate(
-                    `/track-student-project/${project.studentId._id}/${project._id}`
-                  )
-                }
-                className="group"
-              >
-                <div className="flex items-center gap-4">
-                  {/* Avatar */}
-                  <div className="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-full flex items-center justify-center font-bold">
+             <Card
+            key={project._id}
+            variant="interactive"
+            padding="lg"
+            onClick={() =>
+              navigate(
+                `/track-student-project/${project.studentId._id}/${project._id}`
+              )
+            }
+            className="group"
+          >
+              <div className="flex items-center gap-6">
+                  <div className="w-14 h-14 text-lg bg-indigo-50 text-indigo-600 rounded-full flex items-center justify-center font-bold">
                     {project.studentId.name?.charAt(0).toUpperCase()}
                   </div>
 
-                  {/* Info */}
                   <div>
-                    <h3 className="font-bold text-gray-800 group-hover:text-indigo-600 transition">
+                    <h3 className="font-bold text-lg text-gray-800 group-hover:text-indigo-600 transition">
                       {project.studentId.name}
                     </h3>
 
-                    <p className="text-xs text-gray-400">
+                    <p className="text-sm text-gray-400">
                       {project.studentId.email}
                     </p>
 
-                    <p className="text-sm text-gray-500 mt-1">
+                    <p className="text-base text-gray-500 mt-2">
                       Project: {project.title}
                     </p>
                   </div>

@@ -9,6 +9,7 @@ const reportVersionSchema = new mongoose.Schema({
   submissionDate: { type: Date, default: Date.now },
   projectId: { type: mongoose.Schema.Types.ObjectId, ref: "Project", required: true },
   isValidated: { type: Boolean, default: false },
+  validations: [{ type: mongoose.Schema.Types.ObjectId, ref: "Validation" }],
   fileSize: { type: Number },
   mimeType: { type: String },
   downloadCount: { type: Number, default: 0 }

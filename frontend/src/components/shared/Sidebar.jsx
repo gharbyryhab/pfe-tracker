@@ -108,7 +108,7 @@ export default function Sidebar() {
       if (isStudent) {
         links.push({
           label: "Validations",
-          path: `/student-validations/${user?._id }`,
+          path: `/student-validations/${user?._id || user?.id}`,
           icon: <CheckCircle className="h-5 w-5" />
         });
       }

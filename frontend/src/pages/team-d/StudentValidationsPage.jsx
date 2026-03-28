@@ -7,10 +7,13 @@ import { BASE_SERVER_URL } from "../../constants";
 export default function StudentValidationsPage() {
 const { studentId: paramStudentId } = useParams();
 const { user } = useAuthStore();
-const studentId = paramStudentId || user?._id;  const { token } = useAuthStore();
+const studentId = paramStudentId || user?._id; 
+ const { token } = useAuthStore();
 
   const [validations, setValidations] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  console.log("Student ID for validations:", studentId);
 
   // 🔍 FILTER STATES
   const [search, setSearch] = useState("");
@@ -55,14 +58,19 @@ const studentId = paramStudentId || user?._id;  const { token } = useAuthStore()
   .filter((v) => {
     
     const taskTitle = v.taskId?.title?.toLowerCase() || "";
+    const userStoryTitle = v.userStoryId?.title?.toLowerCase() || "";
+    const reportTitle = v.reportVersionId?.title?.toLowerCase() || "";
+
     const validatorName =
       v.academicSupervisorId?.name?.toLowerCase() ||
       v.companySupervisorId?.name?.toLowerCase() ||
       "";
 
     // SEARCH
-    const matchesSearch =
+   const matchesSearch =
       taskTitle.includes(search.toLowerCase()) ||
+      userStoryTitle.includes(search.toLowerCase()) ||
+      reportTitle.includes(search.toLowerCase()) ||
       validatorName.includes(search.toLowerCase());
 
     // STATUS
@@ -143,7 +151,7 @@ const studentId = paramStudentId || user?._id;  const { token } = useAuthStore()
 
                 <thead>
                   <tr className="bg-gray-50 text-xs uppercase text-gray-500">
-                    <th className="px-6 py-4">Task</th>
+                    <th className="px-6 py-4">Entity</th>
                     <th className="px-6 py-4">Status</th>
                     <th className="px-6 py-4">Validated By</th>
                     <th className="px-6 py-4">Date</th>
@@ -157,9 +165,32 @@ const studentId = paramStudentId || user?._id;  const { token } = useAuthStore()
                     <tr key={v._id} className="border-t hover:bg-gray-50">
 
                       {/* TASK */}
-                      <td className="px-6 py-4">
-                        {v.taskId?.title || "—"}
-                      </td>
+                    <td className="px-6 py-4">
+  <div className="flex flex-col gap-1">
+    {v.taskId && (
+      <span className="text-xs bg-indigo-100 text-indigo-700 px-4 py-1 rounded w-fit">
+        Task
+      </span>
+    )}
+    {v.userStoryId && (
+      <span className="text-xs bg-purple-100 text-purple-700 px-4 py-1 rounded w-fit">
+        User Story
+      </span>
+    )}
+    {v.reportVersionId && (
+      <span className="text-xs bg-yellow-100 text-yellow-700 px-4 py-1 rounded w-fit">
+        Report
+      </span>
+    )}
+
+    <span className="font-medium">
+      {v.taskId?.title ||
+        v.userStoryId?.title ||
+        v.reportVersionId?.title ||
+        "—"}
+    </span>
+  </div>
+</td>
 
                       {/* STATUS */}
                       <td className="px-6 py-4">
@@ -193,7 +224,7 @@ const studentId = paramStudentId || user?._id;  const { token } = useAuthStore()
                       {/* CONTEXT */}
                       <td className="px-6 py-4">
                         <span
-                          className={`px-3 py-1 rounded-full text-xs font-bold ${
+                          className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap ${
                             v.meetingId
                               ? "bg-blue-100 text-blue-700"
                               : "bg-gray-100 text-gray-600"

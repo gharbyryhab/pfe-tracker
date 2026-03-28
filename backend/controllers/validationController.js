@@ -1,6 +1,7 @@
 import { Validation } from "../models/Validation.js";
 import Task from "../models/Task.js";
 import { ReportVersion } from "../models/ReportVersion.js";
+import { UserStory } from "../models/UserStory.js";
 import { Meeting } from "../models/Meeting.js";
 import { Log } from "../models/Log.js";
 import {NotFoundError, ValidationError,} from "../middlewares/errorHandler.js";
@@ -37,7 +38,7 @@ export const validateEntity = async (req, res, next) => {
 
     // Ensure only one entity is provided
     const providedIds = [taskId, reportVersionId, userStoryId].filter(Boolean);
-    if (providedIds.length !== 1) {
+    if (providedIds.length > 1) {
       throw new ValidationError(
         "You must provide exactly one entity to validate (task, report version, or user story)"
       );
@@ -138,7 +139,7 @@ export const validateEntity = async (req, res, next) => {
         if (!isValid && oldStatus === "DONE") {
           newStatus = "IN_PROGRESS";
         }
-
+        
         task.isValidated = isValid;
         task.status = newStatus;
         task.validationDate = new Date();
@@ -174,6 +175,24 @@ export const validateEntity = async (req, res, next) => {
     // ================= SAVE VALIDATION =================
     await validationRecord.save();
 
+     if (taskId) {
+      await Task.findByIdAndUpdate(taskId, {
+        $push: { validations: validationRecord._id }
+      });
+    }
+
+    if (reportVersionId) {
+      await ReportVersion.findByIdAndUpdate(reportVersionId, {
+        $push: { validations: validationRecord._id }
+      });
+    }
+
+    if (userStoryId) {
+      await UserStory.findByIdAndUpdate(userStoryId, {
+        $push: { validations: validationRecord._id }
+      });
+    }
+
     // ================= LOG =================
     const entityType = taskId
       ? "task"
@@ -184,10 +203,18 @@ export const validateEntity = async (req, res, next) => {
     const validationAction = isValid ? "validated" : "invalidated";
     const context = meetingId ? "during meeting" : "outside meeting";
 
+     let projectId = null;
+
+    if (validatedEntity?.projectId) {
+      projectId = validatedEntity.projectId;
+    } else if (meeting?.projectId) {
+      projectId = meeting.projectId;
+    }
+
     await Log.create({
       eventType: "VALIDATION",
       description: `${entityType} ${validationAction} ${context}`,
-      projectId: validatedEntity.projectId || null,
+      projectId: projectId,
       userId: req.auth.userId
     });
 
@@ -303,6 +330,7 @@ export const getValidationsByStudent = async (req, res, next) => {
     const validations = await Validation.find({ studentId: req.params.studentId })
       .populate('taskId', 'title description status isValidated')
       .populate('reportVersionId', 'title versionNumber isValidated')
+      .populate('userStoryId', 'title description isValidated')
       .populate('academicSupervisorId', 'name email')
       .populate('companySupervisorId', 'name email')
       .populate('meetingId', 'subject date isContentValidated')
@@ -320,6 +348,7 @@ export const getValidationById = async (req, res, next) => {
     const validation = await Validation.findById(req.params.validationId)
       .populate('taskId', 'title description status isValidated')
       .populate('reportVersionId', 'title versionNumber isValidated')
+      .populate('userStoryId', 'title description isValidated')
       .populate('academicSupervisorId', 'name email')
       .populate('companySupervisorId', 'name email')
       .populate('meetingId', 'subject date agenda isContentValidated')

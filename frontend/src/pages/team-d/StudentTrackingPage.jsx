@@ -4,6 +4,8 @@ import AppLayout from "../../components/shared/AppLayout";
 import Modal from "../../components/shared/Modal";
 import { useAuthStore } from "../../store/authStore";
 import { BASE_SERVER_URL } from "../../constants";
+import { Button } from "../../components/shared/Button";
+import { ShieldCheck } from "lucide-react";
 
 export default function StudentTrackingPage() {
   const { studentId, projectId } = useParams();
@@ -135,17 +137,31 @@ export default function StudentTrackingPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() =>
-                navigate(`/student-validations/${studentId}`)
-              }
-              className="px-4 py-2 rounded-lg text-sm font-semibold 
-                 bg-indigo-600 text-white hover:bg-indigo-700 transition"
-            >
-              View History
-            </button>
-          </div>
+        <div className="flex items-center gap-3">
+  
+  {/* View History */}
+  <button
+    onClick={() =>
+      navigate(`/student-validations/${studentId}`)
+    }
+    className="px-4 py-2 rounded-lg text-sm font-semibold 
+      bg-indigo-600 text-white hover:bg-indigo-700 transition"
+  >
+    View History
+  </button>
+
+  {/* View Reports */}
+  <button
+    onClick={() =>
+      navigate(`/supervised-projects/${projectId}/report-versions`)
+    }
+    className="px-4 py-2 rounded-lg text-sm font-semibold 
+      bg-gray-800 text-white hover:bg-gray-900 transition"
+  >
+    View Reports
+  </button>
+
+</div>
         </div>
 
         {/* LOADING */}
@@ -241,7 +257,7 @@ export default function StudentTrackingPage() {
                         {/* Status */}
                         <td className="px-6 py-4">
                           <span
-                            className={`px-3 py-1 rounded-full text-[10px] font-bold ${
+                            className={`px-3 py-1 rounded-full text-[10px] font-bold whitespace-nowrap ${
                               task.status === "DONE"
                                 ? "bg-green-100 text-green-700"
                                 : task.status === "IN_PROGRESS"
@@ -254,11 +270,10 @@ export default function StudentTrackingPage() {
                         </td>
 
                        
-
                         {/* Validation */}
                         <td className="px-6 py-4 text-center">
                           <span
-                            className={`px-3 py-1 rounded-full text-[10px] font-bold ${
+                            className={`px-3 py-1 rounded-full text-[10px] font-bold whitespace-nowrap ${
                               task.isValidated
                                 ? "bg-green-200 text-green-800"
                                 : "bg-red-100 text-red-700"
@@ -271,42 +286,33 @@ export default function StudentTrackingPage() {
                         </td>
 
                         {/* Actions */}
-                        <td className="px-6 py-4 text-center">
-                          <div className="flex justify-center gap-2">
-                            <button
-                              disabled={
-                                task.status !== "DONE" || task.isValidated
-                              }
-                              onClick={() =>
-                                openConfirmModal(task._id, true)
-                              }
-                              className={`px-3 py-1 rounded-full text-[10px] font-bold transition
-                              ${
-                                task.status !== "DONE" ||
-                                task.isValidated
-                                  ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                                  : "bg-green-100 text-green-700 hover:bg-green-200"
-                              }`}
-                            >
-                              Validate
-                            </button>
+                       <td className="px-6 py-4 text-center">
+  <div className="flex justify-center gap-2">
 
-                            <button
-                              disabled={task.status !== "DONE"}
-                              onClick={() =>
-                                openConfirmModal(task._id, false)
-                              }
-                              className={`px-3 py-1 rounded-full text-[10px] font-bold transition
-                              ${
-                                task.status !== "DONE"
-                                  ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                                  : "bg-red-100 text-red-700 hover:bg-red-200"
-                              }`}
-                            >
-                              Reject
-                            </button>
-                          </div>
-                        </td>
+    {/* Validate */}
+    <Button
+      variant="success"
+      size="sm"
+      iconLeft={<ShieldCheck className="h-3.5 w-3.5" />}
+      disabled={task.status !== "DONE" || task.isValidated}
+      onClick={() => openConfirmModal(task._id, true)}
+    >
+      Validate
+    </Button>
+
+    {/* Reject */}
+    <Button
+      variant="danger"
+      size="sm"
+      iconLeft={<ShieldCheck className="h-3.5 w-3.5" />}
+      disabled={task.status !== "DONE"}
+      onClick={() => openConfirmModal(task._id, false)}
+    >
+      Reject
+    </Button>
+
+  </div>
+</td>
                       </tr>
                     ));
                   });
@@ -320,41 +326,48 @@ export default function StudentTrackingPage() {
       {/* ========================= */}
       {/* MODAL CONFIRMATION */}
       {/* ========================= */}
-      <Modal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        title="Confirmation"
-      >
-        <div className="space-y-4">
-          <p className="text-gray-600">
-            Are you sure you want to{" "}
-            <span className="font-semibold">
-              {selectedAction ? "validate" : "reject"}
-            </span>{" "}
-            this task?
-          </p>
+ <Modal
+  isOpen={isModalOpen}
+  onClose={() => setIsModalOpen(false)}
+  size="md"
+>
+  <Modal.Header
+    title="Confirmation"
+    onClose={() => setIsModalOpen(false)}
+  />
 
-          <div className="flex justify-end gap-3">
-            <button
-              onClick={() => setIsModalOpen(false)}
-              className="px-4 py-2 text-sm rounded-lg bg-gray-100 hover:bg-gray-200"
-            >
-              Cancel
-            </button>
+  <Modal.Body>
+    <div className="space-y-4">
+      <p className="text-gray-600">
+        Are you sure you want to{" "}
+        <span className="font-semibold">
+          {selectedAction ? "validate" : "reject"}
+        </span>{" "}
+        this task?
+      </p>
+    </div>
+  </Modal.Body>
 
-            <button
-              onClick={confirmAction}
-              className={`px-4 py-2 text-sm rounded-lg text-white ${
-                selectedAction
-                  ? "bg-green-600 hover:bg-green-700"
-                  : "bg-red-600 hover:bg-red-700"
-              }`}
-            >
-              Confirm
-            </button>
-          </div>
-        </div>
-      </Modal>
+  <Modal.Footer>
+    <button
+      onClick={() => setIsModalOpen(false)}
+      className="px-4 py-2 text-sm rounded-lg bg-gray-100 hover:bg-gray-200"
+    >
+      Cancel
+    </button>
+
+    <button
+      onClick={confirmAction}
+      className={`px-4 py-2 text-sm rounded-lg text-white ${
+        selectedAction
+          ? "bg-green-600 hover:bg-green-700"
+          : "bg-red-600 hover:bg-red-700"
+      }`}
+    >
+      Confirm
+    </button>
+  </Modal.Footer>
+</Modal>
     </AppLayout>
   );
 }
