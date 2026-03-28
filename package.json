@@ -1,0 +1,21 @@
+{
+  "name": "pfe-tracker",
+  "version": "1.0.0",
+  "description": "Backend to manage final-year projects (PFE). Roles: Student, Company Supervisor, University Supervisor.",
+  "main": "index.js",
+"scripts": {
+  "dev": "vite",
+  "build": "vite build"
+},
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wassimouertany/pfe-tracker.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/wassimouertany/pfe-tracker/issues"
+  },
+  "homepage": "https://github.com/wassimouertany/pfe-tracker#readme"
+}

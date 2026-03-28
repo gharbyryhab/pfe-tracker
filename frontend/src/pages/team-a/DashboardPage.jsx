@@ -1,80 +1,165 @@
-import { useNavigate } from "react-router-dom";
-import { useAuthStore } from "../../store/authStore";
+import { useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import AppLayout from "../../components/shared/AppLayout";
-import Card from "../../components/shared/Card";
+import { useAuthStore } from "../../store/authStore";
+import { useDashboardStore } from "../../store/dashboardStore";
+import ProjectList from "../../components/team-a/dashboard/ProjectList";
+import HeroProgressCard from "../../components/team-a/dashboard/HeroProgressCard";
+import SprintProgressCard from "../../components/team-a/dashboard/SprintProgressCard";
+import StatCards from "../../components/team-a/dashboard/StatCards";
+import RecentActivity from "../../components/team-a/dashboard/RecentActivity";
+import UpcomingMeetings from "../../components/team-a/dashboard/UpcomingMeetings";
+import ReportStatus from "../../components/team-a/dashboard/ReportStatus";
+import BlockedTasks from "../../components/team-a/dashboard/BlockedTasks";
+import PendingValidations from "../../components/team-a/dashboard/PendingValidations";
 
-export default function DashboardPage() {
-  const { user } = useAuthStore();
-  const navigate = useNavigate();
+function DashboardView({ selectedProject, overview, journal }) {
+  const o = overview ?? {};
+  const projectTitle =
+    selectedProject?.title ?? o?.project?.title ?? "—";
 
   return (
-    <AppLayout title="PFE Project Management Platform">
-      <h2 className="text-2xl font-bold text-gray-800 mb-2">
-        Bonjour, {user?.name} 👋
-      </h2>
-      <p className="text-sm text-gray-400 mb-8">Bienvenue sur votre tableau de bord</p>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card onClick={() => navigate("/projects")}>
-          <div className="w-10 h-10 bg-primary-100 rounded-xl flex items-center justify-center mb-3">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7h18M3 12h18M3 17h18" />
-            </svg>
+    <div className="min-h-screen bg-gray-50">
+      <div className="mx-auto max-w-7xl px-6 py-8">
+        <header className="mb-6 flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
+            <p className="text-sm text-gray-500">{projectTitle}</p>
           </div>
-          <h3 className="text-lg font-semibold text-gray-700 mb-1">Projects</h3>
-          <p className="text-sm text-gray-400">Gérer vos projets</p>
-        </Card>
+          <Link
+            to="/timeline"
+            className="mt-2 text-sm font-medium text-primary-600 hover:text-primary-700 sm:mt-0"
+          >
+            View Timeline →
+          </Link>
+        </header>
 
-        <Card onClick={() => navigate("/sprints")}>
-          <div className="w-10 h-10 bg-primary-100 rounded-xl flex items-center justify-center mb-3">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-            </svg>
+        <div className="mb-5 grid grid-cols-4 gap-5 items-stretch">
+          <div className="col-span-1 h-full min-h-0">
+            <HeroProgressCard projectProgress={o.projectProgress ?? 0} />
           </div>
-          <h3 className="text-lg font-semibold text-gray-700 mb-1">Sprints</h3>
-          <p className="text-sm text-gray-400">Accès via un projet</p>
-        </Card>
+          <div className="col-span-2 h-full min-h-0">
+            <SprintProgressCard hierarchy={o.hierarchy} />
+          </div>
+          <div className="col-span-1 h-full min-h-0">
+            <UpcomingMeetings lastMeetings={o.lastMeetings} />
+          </div>
+        </div>
 
-        <Card onClick={() => navigate("/meetings")}>
-          <div className="w-10 h-10 bg-primary-100 rounded-xl flex items-center justify-center mb-3">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-          </div>
-          <h3 className="text-lg font-semibold text-gray-700 mb-1">Meetings</h3>
-          <p className="text-sm text-gray-400">Réunions de suivi</p>
-        </Card>
+        <div className="mb-5 grid grid-cols-3 gap-5 items-stretch">
+          <StatCards overview={o} />
+        </div>
 
-        <Card onClick={() => navigate("/tasks")}>
-          <div className="w-10 h-10 bg-primary-100 rounded-xl flex items-center justify-center mb-3">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-            </svg>
+        <div className="mb-5 grid grid-cols-4 gap-5 items-stretch">
+          <div className="col-span-3 h-full min-h-0">
+            <RecentActivity journal={journal} />
           </div>
-          <h3 className="text-lg font-semibold text-gray-700 mb-1">Tasks</h3>
-          <p className="text-sm text-gray-400">Gérer vos tâches</p>
-        </Card>
+          <div className="col-span-1 h-full min-h-0">
+            <ReportStatus latestReports={o.latestReports ?? []} />
+          </div>
+        </div>
 
-        <Card onClick={() => navigate("/reports")}>
-          <div className="w-10 h-10 bg-primary-100 rounded-xl flex items-center justify-center mb-3">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
+        <div className="grid grid-cols-2 gap-5 items-stretch">
+          <div className="h-full min-h-0">
+            <BlockedTasks blockedTasks={o.blockedTasks} />
           </div>
-          <h3 className="text-lg font-semibold text-gray-700 mb-1">Reports</h3>
-          <p className="text-sm text-gray-400">Versions de rapports</p>
-        </Card>
-
-        <Card onClick={() => navigate("/validations")}>
-          <div className="w-10 h-10 bg-primary-100 rounded-xl flex items-center justify-center mb-3">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
+          <div className="h-full min-h-0">
+            <PendingValidations pendingValidations={o.pendingValidations} />
           </div>
-          <h3 className="text-lg font-semibold text-gray-700 mb-1">Validations</h3>
-          <p className="text-sm text-gray-400">Validations encadrants</p>
-        </Card>
+        </div>
       </div>
+    </div>
+  );
+}
+
+export default function DashboardPage() {
+  const navigate = useNavigate();
+  const user = useAuthStore((s) => s.user);
+  const role = user?.role;
+  const projects = useDashboardStore((s) => s.projects);
+  const selectedProject = useDashboardStore((s) => s.selectedProject);
+  const overview = useDashboardStore((s) => s.overview);
+  const journal = useDashboardStore((s) => s.journal);
+  const loading = useDashboardStore((s) => s.loading);
+  const error = useDashboardStore((s) => s.error);
+  const loadDashboard = useDashboardStore((s) => s.loadDashboard);
+  const selectProject = useDashboardStore((s) => s.selectProject);
+
+  const isStudent = role === "student";
+  const isSupervisor =
+    role === "academic_supervisor" || role === "company_supervisor";
+
+  // Récupérer l'ID du projet étudiant pour la redirection Reports
+  const projectId = selectedProject?._id;
+
+  useEffect(() => {
+    loadDashboard();
+  }, [loadDashboard]);
+
+  // Redirection vers Reports (si nécessaire via un bouton)
+  // Note: Si vous avez un bouton Reports dans le dashboard, vous devrez l'ajouter
+  const handleReportsClick = () => {
+    if (isStudent && projectId) {
+      navigate(`/projects/${projectId}/reports`);
+    } else if (isSupervisor) {
+      navigate(`/supervisor/projects`);
+    } else {
+      alert("Access denied. You don't have permission to view reports.");
+    }
+  };
+
+  return (
+    <AppLayout title="Dashboard">
+      {loading ? (
+        <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-gray-50 px-6 py-16">
+          <div
+            className="h-10 w-10 animate-spin rounded-full border-2 border-gray-200 border-t-primary-600"
+            aria-hidden
+          />
+          <p className="text-sm text-gray-600">Loading dashboard…</p>
+        </div>
+      ) : error ? (
+        <div className="flex min-h-screen flex-col items-center justify-center bg-gray-50 px-6 py-16">
+          <p className="max-w-md text-center text-sm text-red-600">{error}</p>
+        </div>
+      ) : isStudent ? (
+        <DashboardView
+          selectedProject={selectedProject}
+          overview={overview}
+          journal={journal}
+        />
+      ) : isSupervisor ? (
+        !selectedProject ? (
+          <div className="min-h-screen bg-gray-50">
+            <div className="mx-auto max-w-7xl px-6 py-8">
+              <ProjectList projects={projects} onSelect={selectProject} />
+            </div>
+          </div>
+        ) : (
+          <div className="min-h-screen bg-gray-50">
+            <div className="mx-auto max-w-7xl px-6 pt-8">
+              <button
+                type="button"
+                onClick={() => selectProject(null)}
+                className="text-sm font-medium text-primary-600 transition-colors hover:text-primary-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
+              >
+                ← All projects
+              </button>
+            </div>
+            <DashboardView
+              selectedProject={selectedProject}
+              overview={overview}
+              journal={journal}
+            />
+          </div>
+        )
+      ) : (
+        <DashboardView
+          selectedProject={selectedProject}
+          overview={overview}
+          journal={journal}
+        />
+      )}
     </AppLayout>
   );
 }

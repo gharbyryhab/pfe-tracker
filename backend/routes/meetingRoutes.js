@@ -188,6 +188,31 @@ router.get(
   meetingController.getMeetingsByProject
 );
 
+// Student → pas besoin de projectId
+router.get(
+  "/my-meetings",
+  loggedMiddleware,
+  isStudent,
+  meetingController.getMyMeetings
+);
+
+// Added By Ghaya - Get sprints of student without projetID
+
+router.get(
+  "/my-sprints",
+  loggedMiddleware,
+  isStudent,
+  meetingController.getMySprints
+);
+
+// Added By Ghaya - Get report versions of student without projetID
+router.get(
+  "/my-reportVersions",
+  loggedMiddleware,
+  isStudent,
+  meetingController.getMyReportVersions
+);
+
 /**
  * @swagger
  * /api/meetings/{meetingId}:
@@ -348,5 +373,6 @@ router.delete(
   validate({ params: idParamSchema }),
   meetingController.deleteMeeting
 );
+
 
 export default router;

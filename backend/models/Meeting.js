@@ -55,6 +55,10 @@ const meetingSchema = new mongoose.Schema(
       ref: "Project",
       required: true,
     },
+    sprintId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Sprint",
+    },
 
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,

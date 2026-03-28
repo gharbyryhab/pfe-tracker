@@ -2,13 +2,13 @@ import express from "express";
 import * as reportVersionController from "../controllers/reportVersion.js";
 import { validate } from "../middlewares/validate.js";
 import { loggedMiddleware, isStudent } from "../middlewares/auth.js";
+import { uploadPDF } from "../middlewares/upload.js";
 import {
   createReportVersionSchema,
   updateReportVersionSchema,
   idParamSchema,
   projectIdParamSchema,
 } from "../validations/reportVersionValidation.js";
-
 
 export const router = express.Router();
 
@@ -30,19 +30,26 @@ export const router = express.Router();
  *     requestBody:
  *       required: true
  *       content:
- *         application/json:
+ *         multipart/form-data:
  *           schema:
  *             type: object
  *             required:
  *               - title
  *               - projectId
+ *               - file
  *             properties:
  *               title:
  *                 type: string
- *                 example: "Rapport PFE - Version Finale"
+ *                 example: "Final PFE Report"
  *               projectId:
  *                 type: string
  *                 example: "673dd1c4d9a3c799d889152b"
+ *               fileName:
+ *                 type: string
+ *                 description: "Optional custom filename"
+ *               file:
+ *                 type: string
+ *                 format: binary
  *     responses:
  *       201:
  *         description: Report version uploaded successfully
@@ -51,6 +58,7 @@ router.post(
   "/",
   loggedMiddleware,
   isStudent,
+  uploadPDF.single("file"),
   validate({ body: createReportVersionSchema }),
   reportVersionController.uploadReportVersion
 );
@@ -63,15 +71,6 @@ router.post(
  *     tags: [ReportVersions]
  *     security:
  *       - bearerAuth: []
- *     parameters:
- *       - in: path
- *         name: projectId
- *         required: true
- *         schema:
- *           type: string
- *     responses:
- *       200:
- *         description: List of report versions
  */
 router.get(
   "/project/:projectId",
@@ -98,9 +97,25 @@ router.get(
 
 /**
  * @swagger
+ * /api/report-versions/{reportId}/download:
+ *   get:
+ *     summary: Download the PDF file of a report version
+ *     tags: [ReportVersions]
+ *     security:
+ *       - bearerAuth: []
+ */
+router.get(
+  "/:reportId/download",
+  loggedMiddleware,
+  validate({ params: idParamSchema }),
+  reportVersionController.downloadReportFile
+);
+
+/**
+ * @swagger
  * /api/report-versions/{reportId}:
  *   put:
- *     summary: Update a report version
+ *     summary: Update a report version (title or filename only)
  *     tags: [ReportVersions]
  *     security:
  *       - bearerAuth: []
@@ -115,9 +130,45 @@ router.put(
 
 /**
  * @swagger
+ * /api/report-versions/{reportId}/replace:
+ *   put:
+ *     summary: Replace the PDF file of a report version (keeps metadata)
+ *     tags: [ReportVersions]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - file
+ *             properties:
+ *               file:
+ *                 type: string
+ *                 format: binary
+ *               title:
+ *                 type: string
+ *                 description: "Optional new title"
+ *               fileName:
+ *                 type: string
+ *                 description: "Optional new display name"
+ */
+router.put(
+  "/:reportId/replace",
+  loggedMiddleware,
+  isStudent,
+  uploadPDF.single("file"),
+  validate({ params: idParamSchema }),
+  reportVersionController.replaceReportFile
+);
+
+/**
+ * @swagger
  * /api/report-versions/{reportId}:
  *   delete:
- *     summary: Delete a report version
+ *     summary: Delete a report version (removes file and database entry)
  *     tags: [ReportVersions]
  *     security:
  *       - bearerAuth: []

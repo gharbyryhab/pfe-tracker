@@ -2,7 +2,10 @@ import express from "express";
 import * as userController from "../controllers/user.js";
 import { validate } from "../middlewares/validate.js";
 import { signupSchema, loginSchema } from "../validations/userValidation.js";
-import { getAllUsersSchema } from "../validations/userValidation.js";
+import {
+  getAllUsersSchema,
+  updateProfileSchema,
+} from "../validations/userValidation.js";
 import { uploadPhoto } from "../middlewares/upload.js";
 import { loggedMiddleware } from "../middlewares/auth.js";
 
@@ -82,6 +85,14 @@ router.post(
   "/auth/login",
   validate({ body: loginSchema }),
   userController.login
+);
+
+router.get("/me", loggedMiddleware, userController.getCurrentUser);
+router.patch(
+  "/me",
+  loggedMiddleware,
+  validate({ body: updateProfileSchema }),
+  userController.updateCurrentUserProfile
 );
 
 /**
