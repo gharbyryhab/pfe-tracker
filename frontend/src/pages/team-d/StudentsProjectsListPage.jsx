@@ -2,8 +2,8 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AppLayout from "../../components/shared/AppLayout";
 import Card from "../../components/shared/Card";
-import { BASE_SERVER_URL } from "../../constants";
 import { useAuthStore } from "../../store/authStore";
+import { fetchSupervisorProjects } from "../../api/projects";
 
 export default function StudentsProjectsListPage() {
   const { token, user } = useAuthStore();
@@ -14,41 +14,19 @@ export default function StudentsProjectsListPage() {
   useEffect(() => {
     if (!user || !token) return;
 
-    const fetchProjects = async () => {
+    const loadProjects = async () => {
       try {
-        let apiRoute = "";
-
-        if (user.role === "academic_supervisor") {
-          apiRoute = "academic/projects";
-        } else if (user.role === "company_supervisor") {
-          apiRoute = "company/projects";
-        } else {
-          console.error("User role not allowed to access projects");
-          setProjects([]);
-          return;
-        }
-
-        const response = await fetch(
-          `${BASE_SERVER_URL}/api/projects/supervisor/${apiRoute}`,
-          {
-            headers: { Authorization: `Bearer ${token}` },
-          }
-        );
-
-        if (response.ok) {
-          const data = await response.json();
-          setProjects(data.models || []);
-        } else {
-          console.error("API Error:", response.statusText);
-        }
+        const data = await fetchSupervisorProjects(user.role);
+        setProjects(data);
       } catch (err) {
-        console.error("Error:", err);
+        console.error(err.message);
+        setProjects([]);
       } finally {
         setLoading(false);
       }
     };
 
-    fetchProjects();
+    loadProjects();
   }, [user, token]);
 
   return (
@@ -70,18 +48,18 @@ export default function StudentsProjectsListPage() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {projects.map((project) => (
-             <Card
-            key={project._id}
-            variant="interactive"
-            padding="lg"
-            onClick={() =>
-              navigate(
-                `/track-student-project/${project.studentId._id}/${project._id}`
-              )
-            }
-            className="group"
-          >
-              <div className="flex items-center gap-6">
+              <Card
+                key={project._id}
+                variant="interactive"
+                padding="lg"
+                onClick={() =>
+                  navigate(
+                    `/track-student-project/${project.studentId._id}/${project._id}`
+                  )
+                }
+                className="group"
+              >
+                <div className="flex items-center gap-6">
                   <div className="w-14 h-14 text-lg bg-indigo-50 text-indigo-600 rounded-full flex items-center justify-center font-bold">
                     {project.studentId.name?.charAt(0).toUpperCase()}
                   </div>

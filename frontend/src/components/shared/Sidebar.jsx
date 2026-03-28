@@ -71,7 +71,7 @@ export default function Sidebar() {
   const getNavLinks = () => {
     const links = [
       { label: "Dashboard", path: "/dashboard", icon: <LayoutDashboard className="h-5 w-5" /> },
-      {label: "Projects", path: isStudent ? "/projects" : "/supervisor/projects", icon: <FolderOpen className="h-5 w-5" />},      { label: "Sprints", path: "/sprints", icon: <Zap className="h-5 w-5" /> },
+      {label: "Projects", path: "/projects" , icon: <FolderOpen className="h-5 w-5" />},      { label: "Sprints", path: "/sprints", icon: <Zap className="h-5 w-5" /> },
     
       ...(!isCompanySupervisor ? [{ label: "Meetings", path: "/meetings", icon: <Calendar className="h-5 w-5" /> }] : []),
 
@@ -111,6 +111,13 @@ export default function Sidebar() {
           label: "Validations",
           path: `/student-validations/${user?._id || user?.id}`,
           icon: <CheckCircle className="h-5 w-5" />
+        });
+      }
+      else {
+        links.push({
+          label: "Validations",
+          path: "/supervisor/projects",
+                icon: <CheckCircle className="h-5 w-5" />
         });
       }
     return links;

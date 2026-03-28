@@ -1,123 +1,31 @@
-import React, { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import React from "react";
+import { useNavigate } from "react-router-dom";
 import AppLayout from "../../components/shared/AppLayout";
 import Modal from "../../components/shared/Modal";
-import { useAuthStore } from "../../store/authStore";
-import { BASE_SERVER_URL } from "../../constants";
 import { Button } from "../../components/shared/Button";
 import { ShieldCheck } from "lucide-react";
+import { useStudentTracking } from "../../hooks/team-d/useStudentTracking";
 
 export default function StudentTrackingPage() {
-  const { studentId, projectId } = useParams();
-  const { token, user } = useAuthStore();
   const navigate = useNavigate();
 
-  const [trackingData, setTrackingData] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const {
+    studentId,
+    projectId,
+    trackingData,
+    loading,
+    isModalOpen,
+    selectedAction,
+    openConfirmModal,
+    closeModal,
+    confirmAction,
+  } = useStudentTracking();
 
-  // Modal states
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedTask, setSelectedTask] = useState(null);
-  const [selectedAction, setSelectedAction] = useState(null);
-
-  // =========================
-  // LOAD DATA
-  // =========================
-  const loadData = async () => {
-    if (!projectId || !token) return;
-    setLoading(true);
-
-    try {
-      const res = await fetch(
-        `${BASE_SERVER_URL}/api/projects/${projectId}/tracking`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
-
-      if (!res.ok) throw new Error("API Error");
-
-      const data = await res.json();
-      setTrackingData(data.sprints || []);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadData();
-  }, [projectId, token]);
-
-  // =========================
-  // OPEN MODAL
-  // =========================
-  const openConfirmModal = (taskId, action) => {
-    setSelectedTask(taskId);
-    setSelectedAction(action);
-    setIsModalOpen(true);
-  };
-
-  // =========================
-  // VALIDATION FUNCTION
-  // =========================
-  const handleValidation = async (taskId, isValid) => {
-    if (!taskId || !token || !user) return;
-
-    try {
-      let endpoint = "";
-
-      if (user.role === "academic_supervisor") {
-        endpoint = `${BASE_SERVER_URL}/api/validations`;
-      } else if (user.role === "company_supervisor") {
-        endpoint = `${BASE_SERVER_URL}/api/validations/company`;
-      } else {
-        throw new Error("You are not allowed to validate this task");
-      }
-
-      const body = {
-        isValid,
-        taskId,
-        studentId,
-        comment: isValid
-          ? "Validated from dashboard"
-          : "Rejected: Needs rework",
-      };
-
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(body),
-      });
-
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.message || "Validation error");
-      }
-
-      await loadData();
-    } catch (err) {
-      alert(err.message);
-    }
-  };
-
-  // =========================
-  // CONFIRM ACTION
-  // =========================
-  const confirmAction = async () => {
-    await handleValidation(selectedTask, selectedAction);
-    setIsModalOpen(false);
-    setSelectedTask(null);
-    setSelectedAction(null);
-  };
-
+  // STUDENT TRACKING PAGE 
   return (
     <AppLayout title="Project Tracking">
       <div className="max-w-6xl mx-auto font-['Montserrat']">
+
         {/* HEADER */}
         <div className="mb-8 flex justify-between items-center">
           <div>
@@ -137,31 +45,25 @@ export default function StudentTrackingPage() {
             </p>
           </div>
 
-        <div className="flex items-center gap-3">
-  
-  {/* View History */}
-  <button
-    onClick={() =>
-      navigate(`/student-validations/${studentId}`)
-    }
-    className="px-4 py-2 rounded-lg text-sm font-semibold 
-      bg-indigo-600 text-white hover:bg-indigo-700 transition"
-  >
-    View History
-  </button>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() =>
+                navigate(`/student-validations/${studentId}`)
+              }
+              className="px-4 py-2 rounded-lg text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition"
+            >
+              View History
+            </button>
 
-  {/* View Reports */}
-  <button
-    onClick={() =>
-      navigate(`/supervised-projects/${projectId}/report-versions`)
-    }
-    className="px-4 py-2 rounded-lg text-sm font-semibold 
-      bg-gray-800 text-white hover:bg-gray-900 transition"
-  >
-    View Reports
-  </button>
-
-</div>
+            <button
+              onClick={() =>
+                navigate(`/supervised-projects/${projectId}/report-versions`)
+              }
+              className="px-4 py-2 rounded-lg text-sm font-semibold bg-gray-800 text-white hover:bg-gray-900 transition"
+            >
+              View Reports
+            </button>
+          </div>
         </div>
 
         {/* LOADING */}
@@ -183,15 +85,12 @@ export default function StudentTrackingPage() {
                   <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase">
                     Task
                   </th>
-                 
                   <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase">
                     Priority
                   </th>
-
-                   <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase">
+                  <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase">
                     Status
                   </th>
-
                   <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase">
                     Validation
                   </th>
@@ -213,7 +112,7 @@ export default function StudentTrackingPage() {
 
                     return us.tasks?.map((task, taskIndex) => (
                       <tr key={task._id} className="hover:bg-gray-50">
-                        {/* Sprint */}
+
                         {usIndex === 0 && taskIndex === 0 && (
                           <td
                             rowSpan={sprintRowSpan}
@@ -223,7 +122,6 @@ export default function StudentTrackingPage() {
                           </td>
                         )}
 
-                        {/* User Story */}
                         {taskIndex === 0 && (
                           <td
                             rowSpan={usRowSpan}
@@ -233,13 +131,10 @@ export default function StudentTrackingPage() {
                           </td>
                         )}
 
-                        {/* Task */}
                         <td className="px-6 py-4 text-gray-700">
                           {task.title}
                         </td>
 
-
-                         {/* Priority */}
                         <td className="px-6 py-4 text-center">
                           <span
                             className={`px-3 py-1 rounded-full text-[10px] font-bold ${
@@ -254,7 +149,6 @@ export default function StudentTrackingPage() {
                           </span>
                         </td>
 
-                        {/* Status */}
                         <td className="px-6 py-4">
                           <span
                             className={`px-3 py-1 rounded-full text-[10px] font-bold whitespace-nowrap ${
@@ -269,8 +163,6 @@ export default function StudentTrackingPage() {
                           </span>
                         </td>
 
-                       
-                        {/* Validation */}
                         <td className="px-6 py-4 text-center">
                           <span
                             className={`px-3 py-1 rounded-full text-[10px] font-bold whitespace-nowrap ${
@@ -285,34 +177,32 @@ export default function StudentTrackingPage() {
                           </span>
                         </td>
 
-                        {/* Actions */}
-                       <td className="px-6 py-4 text-center">
-  <div className="flex justify-center gap-2">
+                        <td className="px-6 py-4 text-center">
+                          <div className="flex justify-center gap-2">
 
-    {/* Validate */}
-    <Button
-      variant="success"
-      size="sm"
-      iconLeft={<ShieldCheck className="h-3.5 w-3.5" />}
-      disabled={task.status !== "DONE" || task.isValidated}
-      onClick={() => openConfirmModal(task._id, true)}
-    >
-      Validate
-    </Button>
+                            <Button
+                              variant="success"
+                              size="sm"
+                              iconLeft={<ShieldCheck className="h-3.5 w-3.5" />}
+                              disabled={task.status !== "DONE" || task.isValidated}
+                              onClick={() => openConfirmModal(task._id, true)}
+                            >
+                              Validate
+                            </Button>
 
-    {/* Reject */}
-    <Button
-      variant="danger"
-      size="sm"
-      iconLeft={<ShieldCheck className="h-3.5 w-3.5" />}
-      disabled={task.status !== "DONE"}
-      onClick={() => openConfirmModal(task._id, false)}
-    >
-      Reject
-    </Button>
+                            <Button
+                              variant="danger"
+                              size="sm"
+                              iconLeft={<ShieldCheck className="h-3.5 w-3.5" />}
+                              disabled={task.status !== "DONE"}
+                              onClick={() => openConfirmModal(task._id, false)}
+                            >
+                              Reject
+                            </Button>
 
-  </div>
-</td>
+                          </div>
+                        </td>
+
                       </tr>
                     ));
                   });
@@ -323,51 +213,40 @@ export default function StudentTrackingPage() {
         )}
       </div>
 
-      {/* ========================= */}
-      {/* MODAL CONFIRMATION */}
-      {/* ========================= */}
- <Modal
-  isOpen={isModalOpen}
-  onClose={() => setIsModalOpen(false)}
-  size="md"
->
-  <Modal.Header
-    title="Confirmation"
-    onClose={() => setIsModalOpen(false)}
-  />
+      {/* MODAL */}
+      <Modal isOpen={isModalOpen} onClose={closeModal} size="md">
+        <Modal.Header title="Confirmation" onClose={closeModal} />
 
-  <Modal.Body>
-    <div className="space-y-4">
-      <p className="text-gray-600">
-        Are you sure you want to{" "}
-        <span className="font-semibold">
-          {selectedAction ? "validate" : "reject"}
-        </span>{" "}
-        this task?
-      </p>
-    </div>
-  </Modal.Body>
+        <Modal.Body>
+          <p className="text-gray-600">
+            Are you sure you want to{" "}
+            <span className="font-semibold">
+              {selectedAction ? "validate" : "reject"}
+            </span>{" "}
+            this task?
+          </p>
+        </Modal.Body>
 
-  <Modal.Footer>
-    <button
-      onClick={() => setIsModalOpen(false)}
-      className="px-4 py-2 text-sm rounded-lg bg-gray-100 hover:bg-gray-200"
-    >
-      Cancel
-    </button>
+        <Modal.Footer>
+          <button
+            onClick={closeModal}
+            className="px-4 py-2 text-sm rounded-lg bg-gray-100 hover:bg-gray-200"
+          >
+            Cancel
+          </button>
 
-    <button
-      onClick={confirmAction}
-      className={`px-4 py-2 text-sm rounded-lg text-white ${
-        selectedAction
-          ? "bg-green-600 hover:bg-green-700"
-          : "bg-red-600 hover:bg-red-700"
-      }`}
-    >
-      Confirm
-    </button>
-  </Modal.Footer>
-</Modal>
+          <button
+            onClick={confirmAction}
+            className={`px-4 py-2 text-sm rounded-lg text-white ${
+              selectedAction
+                ? "bg-green-600 hover:bg-green-700"
+                : "bg-red-600 hover:bg-red-700"
+            }`}
+          >
+            Confirm
+          </button>
+        </Modal.Footer>
+      </Modal>
     </AppLayout>
   );
 }
