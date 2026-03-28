@@ -90,3 +90,39 @@ export const projectApi = {
   update: (id, body) => updateProject(id, body),
   delete: (id) => deleteProject(id),
 };
+
+
+export async function fetchProjectTracking(projectId) {
+  try {
+    const { data } = await apiClient.get(
+      `/projects/${projectId}/tracking`
+    );
+
+    return data?.sprints || [];
+  } catch (error) {
+    throwApiError(error);
+  }
+}
+
+
+export async function fetchSupervisorProjects(role) {
+  try {
+    let route = "";
+
+    if (role === "academic_supervisor") {
+      route = "academic/projects";
+    } else if (role === "company_supervisor") {
+      route = "company/projects";
+    } else {
+      throw new Error("Role not allowed to access projects");
+    }
+
+    const { data } = await apiClient.get(
+      `/projects/supervisor/${route}`
+    );
+
+    return Array.isArray(data?.models) ? data.models : [];
+  } catch (error) {
+    throwApiError(error);
+  }
+}
