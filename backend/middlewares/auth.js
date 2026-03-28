@@ -55,6 +55,12 @@ export const isStudent = (req, res, next) => {
   next(new ForbiddenError("Only students can access this endpoint"));
 };
 
+export const isStudentOrSupervisor = (req, res, next) => {
+  const allowedRoles = ["student", "academic_supervisor", "company_supervisor"];
+  if (allowedRoles.includes(req.auth?.role)) return next();
+  next(new ForbiddenError("Only students or supervisors can access this endpoint"));
+};
+
 export const isAcademicSupervisor = (req, res, next) => {
   if (req.auth?.role === "academic_supervisor") return next();
   next(

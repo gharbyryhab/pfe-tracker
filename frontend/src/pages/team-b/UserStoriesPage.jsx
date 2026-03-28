@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useAuthStore } from "../../store/authStore";
 import { useSprints } from "../../hooks/useSprints";
 import { useUserStories } from "../../hooks/team-b/useUserStories";
 import { getSprintStatus, getSprintProgress, formatDate } from "../../utils/dateUtils";
@@ -17,6 +18,9 @@ import {
   Trash2,
   X,
   ClipboardList,
+  Search,
+  Calendar,
+  Filter,
 } from "lucide-react";
 
 const priorityPillClasses = {
@@ -36,6 +40,9 @@ export default function UserStoriesPage() {
   const navigate = useNavigate();
   const { projectId, sprintId } = useParams();
 
+  const { user } = useAuthStore();
+  const isSupervisor = user?.role === "academic_supervisor" || user?.role === "company_supervisor";
+
   const { sprints, loading: sprintsLoading, error: sprintsError } = useSprints(projectId);
   const sprint = sprints.find((s) => s._id === sprintId) || null;
 
@@ -48,12 +55,36 @@ export default function UserStoriesPage() {
     deleteUserStory,
   } = useUserStories(sprintId);
 
+  const [searchTerm, setSearchTerm] = useState("");
+  const [startDateFilter, setStartDateFilter] = useState("");
+  const [endDateFilter, setEndDateFilter] = useState("");
+  const [priorityFilter, setPriorityFilter] = useState("");
+
+  const filteredUserStories = userStories.filter((story) => {
+    const matchesTitle = story.title.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesPriority = priorityFilter === "" || story.priority === priorityFilter;
+
+    const storyStart = story.startDate ? story.startDate.split("T")[0] : null;
+    const storyEnd = story.endDate ? story.endDate.split("T")[0] : null;
+
+    let matchesDates = true;
+    if (startDateFilter && (!storyStart || storyStart < startDateFilter)) matchesDates = false;
+    if (endDateFilter && (!storyEnd || storyEnd > endDateFilter)) matchesDates = false;
+
+    return matchesTitle && matchesPriority && matchesDates;
+  });
+
+  const totalTasks = userStories.reduce((acc, us) => acc + (us.totalTasks || 0), 0);
+  const doneTasks = userStories.reduce((acc, us) => acc + (us.doneTasks || 0), 0);
+  const sprintProgress = totalTasks === 0 ? 0 : Math.round((doneTasks / totalTasks) * 100);
+
   const sprintStart = sprint?.startDate?.split?.("T")?.[0];
   const sprintEnd = sprint?.endDate?.split?.("T")?.[0];
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [selectedUserStory, setSelectedUserStory] = useState(null);
 
   const [formError, setFormError] = useState("");
@@ -132,13 +163,17 @@ export default function UserStoriesPage() {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this user story?")) return;
+  const handleDelete = async () => {
+    if (!selectedUserStory) return;
+    setSubmitting(true);
     try {
-      await deleteUserStory(id);
+      await deleteUserStory(selectedUserStory._id);
+      setShowDeleteModal(false);
       setShowDetailModal(false);
     } catch (err) {
       setFormError(err.message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -177,13 +212,66 @@ export default function UserStoriesPage() {
               Back to Sprints
             </span>
           </Button>
+          {!isSupervisor && (
+            <Button
+              variant="primary"
+              iconLeft={<Plus className="h-4 w-4" />}
+              onClick={() => setShowCreateModal(true)}
+              disabled={!sprintId}
+            >
+              New User Story
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {/* Filter Bar */}
+      <div className="bg-gray-50 border border-gray-100 rounded-xl p-4 mb-8">
+        <div className="flex items-end gap-4 flex-wrap">
+          <Input
+            label="Search Title"
+            placeholder="Search stories..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            iconLeft={<Search className="h-4 w-4" />}
+            className="flex-1 min-w-[200px]"
+          />
+          <DateInput
+            label="Start Date"
+            value={startDateFilter}
+            onChange={(e) => setStartDateFilter(e.target.value)}
+            className="w-44"
+          />
+          <DateInput
+            label="End Date"
+            value={endDateFilter}
+            onChange={(e) => setEndDateFilter(e.target.value)}
+            className="w-44"
+          />
+          <Select
+            label="Priority"
+            value={priorityFilter}
+            onChange={(e) => setPriorityFilter(e.target.value)}
+            options={[
+              { value: "", label: "All Priorities" },
+              { value: "LOW", label: "Low" },
+              { value: "MEDIUM", label: "Medium" },
+              { value: "HIGH", label: "High" },
+            ]}
+            className="w-44"
+          />
           <Button
-            variant="primary"
-            iconLeft={<Plus className="h-4 w-4" />}
-            onClick={() => setShowCreateModal(true)}
-            disabled={!sprintId}
+            variant="ghost"
+            iconLeft={<X className="h-4 w-4" />}
+            onClick={() => {
+              setSearchTerm("");
+              setStartDateFilter("");
+              setEndDateFilter("");
+              setPriorityFilter("");
+            }}
+            disabled={!searchTerm && !startDateFilter && !endDateFilter && !priorityFilter}
           >
-            New User Story
+            Clear
           </Button>
         </div>
       </div>
@@ -210,31 +298,53 @@ export default function UserStoriesPage() {
             <ClipboardList className="h-8 w-8 text-primary-400" />
           </div>
           <p className="text-gray-600 font-semibold">No user stories found</p>
-          <p className="text-gray-400 text-sm mt-1">Create your first user story for this sprint.</p>
-          <Button variant="primary" className="mt-4" onClick={() => setShowCreateModal(true)}>
-            Create a User Story
+          <p className="text-gray-400 text-sm mt-1">
+            {isSupervisor ? "There are no user stories for the selected sprint." : "Create your first user story for this sprint."}
+          </p>
+          {!isSupervisor && (
+            <Button variant="primary" className="mt-4" onClick={() => setShowCreateModal(true)}>
+              Create a User Story
+            </Button>
+          )}
+        </div>
+      ) : filteredUserStories.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-24 text-center">
+          <div className="w-16 h-16 bg-primary-50 rounded-2xl flex items-center justify-center mb-4">
+            <Search className="h-8 w-8 text-primary-400" />
+          </div>
+          <p className="text-gray-600 font-semibold">No results found</p>
+          <p className="text-gray-400 text-sm mt-1">
+            No user stories match your current filters.
+          </p>
+          <Button variant="ghost" className="mt-4" onClick={() => {
+            setSearchTerm("");
+            setStartDateFilter("");
+            setEndDateFilter("");
+            setPriorityFilter("");
+          }}>
+            Clear All Filters
           </Button>
         </div>
       ) : (
         <div>
-          {/* Sprint progress (links with sprint logic) */}
+          {/* Sprint progress */}
           <div className="mb-6">
             <div className="flex items-center justify-between">
               <p className="text-sm font-semibold text-gray-700">Sprint progress</p>
               <p className="text-xs text-gray-400">
-                {getSprintProgress(sprint.startDate, sprint.endDate)}% completed
+                {sprintProgress}% completed ({doneTasks}/{totalTasks} tasks)
               </p>
             </div>
             <div className="w-full bg-gray-100 rounded-full h-2.5 mt-2">
               <div
                 className="bg-primary-600 h-2.5 rounded-full transition-all"
-                style={{ width: `${getSprintProgress(sprint.startDate, sprint.endDate)}%` }}
+                style={{ width: `${sprintProgress}%` }}
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {userStories.map((userStory) => (
+            {filteredUserStories.map((userStory) => (
               <Card
                 key={userStory._id}
                 variant="interactive"
@@ -260,6 +370,22 @@ export default function UserStoriesPage() {
                   <p className="text-sm text-gray-500 mt-2 line-clamp-2">
                     {userStory.description || "No description provided"}
                   </p>
+
+                  {/* Task Progress Bar */}
+                  <div className="mt-4 pt-4 border-t border-gray-50">
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="text-xs font-medium text-gray-500 font-mono tracking-tight uppercase">Progress</span>
+                      <span className="text-xs font-bold text-primary-600">
+                        {userStory.doneTasks || 0}/{userStory.totalTasks || 0} tasks
+                      </span>
+                    </div>
+                    <div className="w-full bg-gray-100 rounded-full h-1.5">
+                      <div
+                        className="bg-primary-500 h-1.5 rounded-full transition-all"
+                        style={{ width: `${userStory.progress || 0}%` }}
+                      />
+                    </div>
+                  </div>
                 </Card.Body>
               </Card>
             ))}
@@ -369,24 +495,28 @@ export default function UserStoriesPage() {
           </Modal.Body>
 
           <Modal.Footer className="flex-wrap">
-            <Button
-              variant="ghost"
-              iconLeft={<PenLine className="h-4 w-4" />}
-              onClick={() => openEdit(selectedUserStory)}
-            >
-              Edit
-            </Button>
+            {!isSupervisor && (
+              <Button
+                variant="ghost"
+                iconLeft={<PenLine className="h-4 w-4" />}
+                onClick={() => openEdit(selectedUserStory)}
+              >
+                Edit
+              </Button>
+            )}
             <Button variant="secondary" iconLeft={<ClipboardList className="h-4 w-4" />}
               onClick={() => navigate(`/projects/${projectId}/sprints/${sprintId}/userstories/${selectedUserStory._id}/tasks`)}>
               Tasks
             </Button>
-            <Button
-              variant="danger"
-              iconLeft={<Trash2 className="h-4 w-4" />}
-              onClick={() => handleDelete(selectedUserStory._id)}
-            >
-              Delete
-            </Button>
+            {!isSupervisor && (
+              <Button
+                variant="danger"
+                iconLeft={<Trash2 className="h-4 w-4" />}
+                onClick={() => setShowDeleteModal(true)}
+              >
+                Delete
+              </Button>
+            )}
             <Button
               variant="primary"
               iconLeft={<X className="h-4 w-4" />}
@@ -470,6 +600,37 @@ export default function UserStoriesPage() {
           </Modal.Footer>
         </Modal>
       )}
+      {/* ── Delete Confirmation Modal ── */}
+      <Modal isOpen={showDeleteModal} onClose={() => setShowDeleteModal(false)} size="sm">
+        <Modal.Header
+          title="Confirm Delete"
+          onClose={() => setShowDeleteModal(false)}
+        />
+        <Modal.Body>
+          <div className="flex flex-col items-center text-center py-4">
+            <div className="w-12 h-12 bg-red-50 rounded-full flex items-center justify-center mb-4">
+              <Trash2 className="h-6 w-6 text-red-500" />
+            </div>
+            <p className="text-gray-900 font-semibold mb-1">Delete "{selectedUserStory?.title}"?</p>
+            <p className="text-gray-500 text-sm">
+              This action cannot be undone. All tasks associated with this story will be affected.
+            </p>
+          </div>
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="ghost" iconLeft={<X className="h-4 w-4" />} onClick={() => setShowDeleteModal(false)}>
+            Cancel
+          </Button>
+          <Button
+            variant="danger"
+            iconLeft={<Trash2 className="h-4 w-4" />}
+            loading={submitting}
+            onClick={handleDelete}
+          >
+            Yes, Delete Story
+          </Button>
+        </Modal.Footer>
+      </Modal>
     </AppLayout>
   );
 }
