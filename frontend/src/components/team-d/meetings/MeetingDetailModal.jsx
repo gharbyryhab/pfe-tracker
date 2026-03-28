@@ -10,6 +10,13 @@ import { Badge } from "../../shared/Badge";
 import { Button } from "../../shared/Button";
 import { formatDate } from "../../../utils/dateUtils";
 import {Section } from "../../shared/Section";
+import { useAuthStore } from "../../../store/authStore";
+import { BASE_SERVER_URL } from "../../../constants";
+import { useState } from "react";
+import Alert from "../../shared/Alert";
+import Toast from "../../shared/Toast";
+
+
 
 // ── derive status ─────────────────────────────────────────────────
 const getMeetingStatus = (meeting) => {
@@ -30,6 +37,83 @@ export default function MeetingDetailModal({
 }) {
   // ── guard : nothing to render if no meeting ───────────────────
   if (!meeting) return null;
+  const { user, token } = useAuthStore();
+  const [feedback, setFeedback] = useState(null);
+  const [toast, setToast] = useState(null);
+
+
+ const handleValidation = async (meeting, isValid) => {
+  if (!meeting || !token || !user) return;
+
+  try {
+    if (user.role !== "academic_supervisor") {
+      throw new Error("You are not allowed to validate this");
+    }
+
+    const endpoint = `${BASE_SERVER_URL}/api/validations`;
+
+    const body = {
+      isValid,
+      meetingId: meeting._id,
+      studentId: meeting.createdBy?._id,
+      comment: isValid
+        ? "Validated from meeting"
+        : "Rejected: Needs rework",
+    };
+
+    if (meeting.taskId?._id) {
+      body.taskId = meeting.taskId._id;
+    } else if (meeting.userStoryId?._id) {
+      body.userStoryId = meeting.userStoryId._id;
+    } else if (meeting.reportVersionId?._id) {
+      body.reportVersionId = meeting.reportVersionId._id;
+    }
+
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(body),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      //  backend error message
+      const backendMessage =
+        data?.error?.message ||
+        data?.message ||
+        "Validation failed";
+
+      setFeedback({
+        type: "error",
+        message: backendMessage,
+      });
+
+      return;
+    }
+
+    //  success message from backend if exists
+    setToast({
+        message: data?.message || "Validation successful",
+        type: "success",
+      });
+
+
+    setTimeout(() => {
+      onClose();
+    }, 1500);
+
+  } catch (err) {
+    setFeedback({
+      type: "error",
+      message: err.message,
+    });
+  }
+};
+
   const LinkedTo = ({ icon: Icon, children  , color}) => ( 
   <span className={`inline-flex items-center gap-1 text-sm
               bg-${color}-50 text-${color}-700 border border-${color}-200
@@ -97,6 +181,14 @@ export default function MeetingDetailModal({
   return (
     <Modal isOpen={isOpen} onClose={onClose} size="lg">
 
+        {toast && (
+        <Toast
+          message={toast.message}
+          type={toast.type}
+          onClose={() => setToast(null)}
+        />
+      )}
+
       {/* ── Header ───────────────────────────────────────────────── */}
       <Modal.Header onClose={onClose}>
         <div className="flex items-start justify-between gap-3 flex-1">
@@ -122,6 +214,15 @@ export default function MeetingDetailModal({
       {/* ── Body ─────────────────────────────────────────────────── */}
       <Modal.Body className="pb-4">
         <div className="flex flex-col gap-5">
+
+          {feedback && (
+  <Alert
+    mode="inline"
+    variant={feedback.type}
+    message={feedback.message}
+    onClose={() => setFeedback(null)}
+  />
+)}
 
           {/* Date */}
           <Section icon={Calendar} label="Date">
@@ -235,16 +336,31 @@ export default function MeetingDetailModal({
         )}
 
         {/* ── Supervisor action ─────────────────────────────────── */}
-        {!isStudent && (
-          <Button
-            variant="success"
-            size="sm"
-            iconLeft={<ShieldCheck className="h-3.5 w-3.5" />}
-            onClick={() => {}}
-          >
-            Validate
-          </Button>
-        )}
+       {!isStudent && user?.role === "academic_supervisor" && (
+  <div className="flex gap-2">
+
+    {/* Validate */}
+    <Button
+      variant="success"
+      size="sm"
+      iconLeft={<ShieldCheck className="h-3.5 w-3.5" />}
+      onClick={() => handleValidation(meeting, true)}
+    >
+      Validate
+    </Button>
+
+    {/* Invalidate */}
+    <Button
+      variant="danger"
+      size="sm"
+      iconLeft={<ShieldCheck className="h-3.5 w-3.5" />}
+      onClick={() => handleValidation(meeting, false)}
+    >
+      Invalidate
+    </Button>
+
+  </div>
+)}
 
       </Modal.Footer>
     </Modal>

@@ -7,6 +7,8 @@ const userStorySchema = new mongoose.Schema({
   startDate: { type: Date },
   endDate: { type: Date },
   sprintId: { type: mongoose.Schema.Types.ObjectId, ref: "Sprint" },
+  isValidated: { type: Boolean, default: false },
+  validations: [{ type: mongoose.Schema.Types.ObjectId, ref: "Validation" }],
 });
 
 export const UserStory = mongoose.model("UserStory", userStorySchema);
