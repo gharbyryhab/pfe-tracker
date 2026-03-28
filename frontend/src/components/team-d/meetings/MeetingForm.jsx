@@ -30,7 +30,6 @@ export default function MeetingForm({ meeting, onSubmit, onClose, loading, apiEr
     subject:         meeting?.subject                          ?? "",
     date:            toDateInputValue(meeting?.date)           ?? "",
     agenda:          meeting?.agenda                          ?? "",
-    meetingSummary:  meeting?.meetingSummary                  ?? "",
     // liaisons optionnelles
     sprintId:        meeting?.sprintId?._id                   ?? null,
     userStoryId:     meeting?.userStoryId?._id                ?? null,
@@ -148,20 +147,16 @@ const handleSelectChange = (name, value) => {
     e.preventDefault();
     if (!validate()) return;
 
-    const payload = {
-      subject: form.subject.trim(),
-      date:    new Date(form.date).toISOString(),
-      agenda:  form.agenda.trim(),
-      // champs optionnels : envoyés seulement s'ils ont une valeur
-      ...(form.meetingSummary && {
-        meetingSummary: form.meetingSummary.trim(),
-      }),
-      // liaisons : toujours envoyées (null réinitialise côté backend)
-      sprintId:        form.sprintId        || null,
-      userStoryId:     form.userStoryId     || null,
-      taskId:          form.taskId          || null,
-      reportVersionId: form.reportVersionId || null,
-    };
+   const payload = {
+    subject: form.subject.trim(),
+    date:    new Date(form.date).toISOString(),
+    agenda:  form.agenda.trim(),
+    // liaisons : toujours envoyées (null réinitialise côté backend)
+    sprintId:        form.sprintId        || null,
+    userStoryId:     form.userStoryId     || null,
+    taskId:          form.taskId          || null,
+    reportVersionId: form.reportVersionId || null,
+  };
 
     onSubmit(payload);
   };
@@ -234,7 +229,7 @@ const handleSelectChange = (name, value) => {
             />
 
             {/* Summary — optionnel */}
-            <Textarea
+            {/* <Textarea
               label="Summary"
               name="meetingSummary"
               rows={3}
@@ -242,7 +237,7 @@ const handleSelectChange = (name, value) => {
               value={form.meetingSummary}
               onChange={handleChange}
               error={errors.meetingSummary}
-            />
+            /> */}
 
             {/* ── Divider ──────────────────────────────────────── */}
             <div className="border-t border-gray-100 pt-2">
