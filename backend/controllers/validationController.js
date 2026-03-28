@@ -33,6 +33,25 @@ export const validateEntity = async (req, res, next) => {
       await meeting.save();
     }
 
+        // Meeting-only validation (no task/report/user story) 
+    if (meetingId && !taskId && !reportVersionId && !userStoryId) {
+
+      await Log.create({
+        eventType: "VALIDATION",
+        description: `meeting ${isValid ? "validated" : "invalidated"}`,
+        projectId: meeting.projectId || null,
+        userId: academicSupervisorId
+      });
+
+      return res.json({
+        model: {
+          meeting: { isContentValidated: meeting.isContentValidated },
+          context: "meeting_only"
+        },
+        message: `Meeting ${isValid ? "validated" : "invalidated"} successfully`
+      });
+    }
+
     let validatedEntity = null;
     let validationRecord = null;
 
@@ -117,7 +136,7 @@ export const validateEntity = async (req, res, next) => {
       const tasks = await Task.find({ userStory: userStoryId });
 
       if (tasks.length === 0) {
-        throw new ValidationError("No tasks found for this user story");
+        throw new ValidationError("User Story empty: No tasks are attached to this user story");
       }
 
       // RULE: all tasks must be DONE before validation
