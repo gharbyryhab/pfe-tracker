@@ -65,16 +65,20 @@ export default function TimelineFilters({
   month,
   year,
   onPeriodChange,
+  excludeTypes = [],
 }) {
+  const allowedTypes = ALL_TYPES.filter((t) => !excludeTypes.includes(t));
+  const typeRows = TYPE_ROWS.filter((row) => !excludeTypes.includes(row.type));
   const activeSet = new Set(Array.isArray(filters) ? filters : []);
 
   function toggleType(t) {
+    if (excludeTypes.includes(t)) return;
     const next = new Set(activeSet);
     if (next.has(t)) next.delete(t);
     else next.add(t);
     let arr = [...next];
     if (arr.length === 0) {
-      arr = [...ALL_TYPES];
+      arr = [...allowedTypes];
     }
     onFilterChange?.(arr);
   }
@@ -86,7 +90,7 @@ export default function TimelineFilters({
     <div className="mb-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
       <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
-          {TYPE_ROWS.map(({ type, label, Icon, active, inactive }) => {
+          {typeRows.map(({ type, label, Icon, active, inactive }) => {
             const isOn = activeSet.has(type);
             return (
               <button

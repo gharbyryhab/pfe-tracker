@@ -40,9 +40,9 @@ export async function fetchCurrentUser(token) {
 }
 
 /**
- * PATCH /users/me — update name and email for the current user.
+ * PATCH /users/me — update display name for the current user (email is not editable).
  */
-export async function updateProfileApi(token, { name, email }) {
+export async function updateProfileApi(token, { name }) {
   const res = await fetch(`${BASE_URL}/users/me`, {
     method: "PATCH",
     headers: {
@@ -50,7 +50,7 @@ export async function updateProfileApi(token, { name, email }) {
       "Content-Type": "application/json",
       Accept: "application/json",
     },
-    body: JSON.stringify({ name, email }),
+    body: JSON.stringify({ name }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {

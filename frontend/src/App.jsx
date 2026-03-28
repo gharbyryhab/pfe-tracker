@@ -6,6 +6,7 @@ import { useAuthStore } from "./store/authStore";
 import LoginPage from "./pages/auth/LoginPage";
 import SignupPage from "./pages/auth/SignupPage";
 import UnauthorizedPage from "./pages/auth/UnauthorizedPage";
+import NotFoundPage from "./pages/auth/NotFoundPage";
 import SettingsPage from "./pages/auth/SettingsPage";
 import DashboardPage from "./pages/team-a/DashboardPage";
 import TimelinePage from "./pages/team-a/TimelinePage";
@@ -168,7 +169,9 @@ export default function App() {
         <Route
           path="/meetings"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute
+              allowedRoles={["student", "academic_supervisor"]}
+            >
               <MeetingsPage />
             </ProtectedRoute>
           }
@@ -184,7 +187,7 @@ export default function App() {
           }
         />
 
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </BrowserRouter>
   );

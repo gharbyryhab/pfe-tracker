@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "../../store/authStore";
-import { ShieldX } from "lucide-react";
 import Button from "../../components/shared/Button";
+import "./UnauthorizedPage.css";
 
 const ROLE_LABELS = {
   student: "Student",
@@ -10,9 +10,9 @@ const ROLE_LABELS = {
 };
 
 const ROLE_PILL_CLASS = {
-  student: "bg-primary-100 text-primary-700",
-  academic_supervisor: "bg-blue-100 text-blue-700",
-  company_supervisor: "bg-amber-100 text-amber-700",
+  student: "bg-primary-100 text-primary-800",
+  academic_supervisor: "bg-indigo-100 text-indigo-800",
+  company_supervisor: "bg-amber-100 text-amber-800",
 };
 
 export default function UnauthorizedPage() {
@@ -25,40 +25,54 @@ export default function UnauthorizedPage() {
     ROLE_PILL_CLASS[roleKey] || "bg-gray-100 text-gray-700";
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center px-6">
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-10 max-w-md w-full text-center">
-        <div className="w-16 h-16 bg-red-50 rounded-2xl flex items-center justify-center mx-auto mb-6">
-          <ShieldX className="w-8 h-8 text-red-400" />
+    <div className="forbidden-page flex flex-col font-sans">
+      <div className="gandalf shrink-0" aria-hidden>
+        <div className="fireball" />
+        <div className="skirt" />
+        <div className="sleeves" />
+        <div className="shoulders">
+          <div className="hand left" />
+          <div className="hand right" />
         </div>
-
-        <h1 className="text-2xl font-bold text-gray-900 mb-2">
-          Access Denied
-        </h1>
-        <p className="text-sm text-gray-500 mb-1">
-          You don&apos;t have permission to view this page.
-        </p>
-
-        <p className="text-sm text-gray-400 mb-8 flex flex-wrap items-center justify-center gap-2">
-          <span>Your current role is:</span>
-          <span
-            className={`text-xs font-medium px-2 py-0.5 rounded-full ${rolePillClass}`}
-          >
-            {roleLabel}
-          </span>
-        </p>
-
-        <div className="flex flex-col gap-3">
-          <Button
-            variant="primary"
-            fullWidth
-            onClick={() => navigate("/dashboard")}
-          >
-            Go to Dashboard
-          </Button>
-          <Button variant="ghost" fullWidth onClick={() => navigate(-1)}>
-            Go Back
-          </Button>
+        <div className="head">
+          <div className="hair" />
+          <div className="beard" />
         </div>
+      </div>
+
+      <div className="message">
+        <h1>403 — This milestone isn&apos;t on your roadmap</h1>
+        <p>
+          <span className="accent">PFE Tracker</span> won&apos;t open this
+          door: your role or project doesn&apos;t match what lives here. Maybe
+          the URL picked up a typo, or this feature is reserved for another hat
+          (student, academic, or company supervisor). Your dashboard still knows
+          the routes you&apos;re cleared for—head there and pick a path that
+          belongs to you.
+        </p>
+      </div>
+
+      <p className="mx-auto mt-8 flex flex-wrap items-center justify-center gap-2 text-sm text-primary-300/90">
+        <span>Signed in as</span>
+        <span
+          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${rolePillClass}`}
+        >
+          {roleLabel}
+        </span>
+      </p>
+
+      <div className="mx-auto mt-6 flex w-full max-w-sm flex-col gap-3">
+        <Button variant="primary" fullWidth onClick={() => navigate("/dashboard")}>
+          Back to dashboard
+        </Button>
+        <Button
+          variant="ghost"
+          fullWidth
+          className="!text-primary-200 hover:!bg-white/10 hover:!text-white focus:!ring-primary-500/40"
+          onClick={() => navigate(-1)}
+        >
+          Go back
+        </Button>
       </div>
     </div>
   );

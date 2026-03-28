@@ -213,6 +213,12 @@ export const createMeeting = async (req, res, next) => {
 
 export const getMeetingById = async (req, res, next) => {
   try {
+    if (req.auth.role === "company_supervisor") {
+      throw new ForbiddenError(
+        "Company supervisors are not authorized to access meetings"
+      );
+    }
+
     const meeting = await Meeting.findById(req.params.meetingId)
       .populate('taskId', 'title description status isValidated')
       .populate('userStoryId', 'title description')
@@ -250,6 +256,12 @@ export const getMeetingById = async (req, res, next) => {
 
 export const getMeetingsByProject = async (req, res, next) => {
   try {
+    if (req.auth.role === "company_supervisor") {
+      throw new ForbiddenError(
+        "Company supervisors are not authorized to access meetings"
+      );
+    }
+
     const project = await Project.findOne({
       _id: req.params.projectId,
       academicSupervisorId: req.auth.userId,
