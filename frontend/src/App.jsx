@@ -11,6 +11,8 @@ import UserStoriesPage from "./pages/team-b/UserStoriesPage";
 import TasksPage from "./pages/team-c/TasksPage";
 import MeetingsPage from "./pages/team-d/MeetingsPage";
 import ReportVersionPage from "./pages/team-b/ReportVersionPage";
+import SupervisorReportsPage from "./pages/team-b/SupervisorReportsPage";
+import SupervisorReportHistoryPage from "./pages/team-b/SupervisorReportHistoryPage";
 
 const PrivateRoute = ({ children }) => {
   const token = useAuthStore((s) => s.token);
@@ -24,7 +26,6 @@ export default function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
 
-        {/* Protégées */}
         <Route
           path="/dashboard"
           element={
@@ -65,19 +66,51 @@ export default function App() {
             </PrivateRoute>
           }
         />
-        
-        <Route path="/sprints" element={<PrivateRoute><SprintsPage /></PrivateRoute>} />
-        
-        {/* Meetings */}
-        <Route path="/meetings" element={<PrivateRoute><MeetingsPage /></PrivateRoute>} />
 
-        {/* Reports - URL sémantique sans team-b */}
         <Route
-          path="/projects/:projectId/report-versions"
-          element={<PrivateRoute><ReportVersionPage /></PrivateRoute>}
+          path="/sprints"
+          element={
+            <PrivateRoute>
+              <SprintsPage />
+            </PrivateRoute>
+          }
+        />
+        <Route
+          path="/meetings"
+          element={
+            <PrivateRoute>
+              <MeetingsPage />
+            </PrivateRoute>
+          }
         />
 
-        {/* Redirect par défaut */}
+        {/* Student Reports */}
+        <Route
+          path="/projects/:projectId/report-versions"
+          element={
+            <PrivateRoute>
+              <ReportVersionPage />
+            </PrivateRoute>
+          }
+        />
+
+        {/* Supervisor Reports */}
+        <Route
+          path="/supervised-projects"
+          element={
+            <PrivateRoute>
+              <SupervisorReportsPage />
+            </PrivateRoute>
+          }
+        />
+        <Route
+          path="/supervised-projects/:projectId/report-versions"
+          element={
+            <PrivateRoute>
+              <SupervisorReportHistoryPage />
+            </PrivateRoute>
+          }
+        />
         <Route path="*" element={<Navigate to="/dashboard" />} />
       </Routes>
     </BrowserRouter>

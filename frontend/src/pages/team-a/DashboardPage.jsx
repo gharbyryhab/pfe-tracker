@@ -52,14 +52,23 @@ export default function DashboardPage() {
   const [projectId, setProjectId] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  const isStudent = user?.role === 'student';
+  const isAcademicSupervisor = user?.role === 'academic_supervisor';
+  const isCompanySupervisor = user?.role === 'company_supervisor';
+  const isSupervisor = isAcademicSupervisor || isCompanySupervisor;
+
   useEffect(() => {
     const fetchProject = async () => {
-      if (!token) return;
-      
+      if (!token || !isStudent) {
+        setLoading(false);
+        return;
+      }
+
       try {
         const projects = await projectApi.getAll(token);
-        if (projects && projects.length > 0) {
-          setProjectId(projects[0]._id);
+        const studentProject = projects.find(p => p.studentId === (user?._id || user?.id));
+        if (studentProject) {
+          setProjectId(studentProject._id);
         }
       } catch (error) {
         console.error("Failed to load projects:", error);
@@ -68,18 +77,31 @@ export default function DashboardPage() {
       }
     };
     fetchProject();
-  }, [token]);
+  }, [token, isStudent, user]);
 
   const handleCardClick = (item) => {
     if (item.isReports) {
-      if (projectId) {
-        navigate(`/projects/${projectId}/report-versions`);  // ← Changé de reports à report-versions
+      if (isStudent) {
+        if (projectId) {
+          navigate(`/projects/${projectId}/report-versions`);
+        } else {
+          alert("No project found. Please create a project first.");
+        }
+      } else if (isSupervisor) {
+        navigate(`/supervised-projects`);
       } else {
-        alert("No project found. Please create a project first.");
+        alert("Access denied. You don't have permission to view reports.");
       }
     } else if (item.path) {
       navigate(item.path);
     }
+  };
+
+  const getRoleLabel = () => {
+    if (isStudent) return "Student";
+    if (isAcademicSupervisor) return "Academic Supervisor";
+    if (isCompanySupervisor) return "Company Supervisor";
+    return user?.role;
   };
 
   return (
@@ -89,7 +111,7 @@ export default function DashboardPage() {
           Hello, {user?.name} 👋
         </h2>
         <p className="text-sm text-gray-400">
-          Welcome to your dashboard
+          Welcome to your dashboard • {getRoleLabel()}
         </p>
       </div>
 

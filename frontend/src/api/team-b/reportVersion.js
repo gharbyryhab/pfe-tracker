@@ -26,6 +26,16 @@ const reportVersion = {
     return data;
   },
 
+  // Get all validations for a student (used to infer report status)
+  getValidationsByStudent: async (studentId, token) => {
+    const res = await fetch(`${BASE_URL}/validations/student/${studentId}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Failed to load validations");
+    return data;
+  },
+
   // Get single report version by ID
   getReportVersionById: async (reportId, token) => {
     const res = await fetch(`${BASE_URL}/report-versions/${reportId}`, {
