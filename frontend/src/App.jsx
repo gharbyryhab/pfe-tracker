@@ -127,15 +127,14 @@ export default function App() {
           }
         />
 
-               {/* Supervisor Reports */}
-              <Route
-                path="/supervised-projects"
-                element={
-                  <ProtectedRoute>
-                    <SupervisorReportsPage />
-                  </ProtectedRoute>
-                }
-              />
+        <Route
+        path="/supervised-projects"
+        element={
+          <ProtectedRoute>
+            <SupervisorReportsPage />
+          </ProtectedRoute>
+        }
+      />
 
        <Route
           path="/supervised-projects/:projectId/report-versions"
