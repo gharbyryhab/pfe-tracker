@@ -6,7 +6,7 @@ import {
   updateUserStorySchema,
 } from "../validations/userStoryValidation.js";
 import Joi from "joi";
-import { isStudent, loggedMiddleware } from "../middlewares/auth.js";
+import { isStudent, isStudentOrSupervisor, loggedMiddleware } from "../middlewares/auth.js";
 
 export const router = express.Router();
 
@@ -65,7 +65,7 @@ router.post(
 router.get(
   "/project/sprint/:sprintId",
     loggedMiddleware,
-    isStudent,
+    isStudentOrSupervisor,
   validate({
     params: Joi.object({
       sprintId: Joi.string().required(),
@@ -96,7 +96,7 @@ router.get(
 router.get(
   "/:userStoryId",
     loggedMiddleware,
-    isStudent,
+    isStudentOrSupervisor,
   validate({
     params: Joi.object({
       userStoryId: Joi.string().required(),

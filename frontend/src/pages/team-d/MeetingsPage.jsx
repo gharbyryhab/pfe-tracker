@@ -15,6 +15,7 @@ import MeetingDetailModal from "../../components/team-d/meetings/MeetingDetailMo
 import { useMeetings } from "../../hooks/team-d/useMeetings";
 import { useAuthStore } from "../../store/authStore";
 import { projectApi } from "../../api/projects";
+import Toast from "../../components/shared/Toast";
 
 export default function MeetingsPage() {
   const { token } = useAuthStore();
@@ -29,8 +30,9 @@ export default function MeetingsPage() {
 
   // ── erreur dans le formulaire (create / update) ───────────────
   const [formError,   setFormError]   = useState("");
-  // ── erreur globale (delete / complete) ───────────────────────
-  const [globalError, setGlobalError] = useState("");
+  // ── toast de notification (succès ou erreur) ──────────────────
+  const [toast, setToast] = useState(null);
+  const showToast = (message, type = "success") => setToast({ message, type });
 
   // ── detail modal ──────────────────────────────────────────────
   const [isDetailOpen,  setIsDetailOpen]  = useState(false);
@@ -87,12 +89,14 @@ export default function MeetingsPage() {
     try {
       if (selectedMeeting) {
         await updateMeeting(selectedMeeting._id, payload);
+        handleCloseForm();
+        showToast("Meeting updated successfully!");
       } else {
         await createMeeting(payload);
+        handleCloseForm();
+        showToast("Meeting created successfully!");
       }
-      // le state est déjà mis à jour avec les données peuplées
-      // dans useMeetings → pas besoin de reload
-      handleCloseForm();
+      
     } catch (err) {
       // erreur affichée dans le modal uniquement
       setFormError(err.message);
@@ -104,13 +108,13 @@ export default function MeetingsPage() {
   // ── complete (summary) ────────────────────────────────────────
   const handleSummarySubmit = async (summaryText) => {
     setFormLoading(true);
-    setGlobalError("");
     try {
       await completeMeeting(selectedMeeting._id, summaryText);
       setIsSummaryOpen(false);
       setSelectedMeeting(null);
+      showToast("Summary added successfully!");
     } catch (err) {
-      setGlobalError(err.message);
+      showToast(err.message, "error");
     } finally {
       setFormLoading(false);
     }
@@ -124,13 +128,13 @@ export default function MeetingsPage() {
 
   const handleConfirmDelete = async () => {
     setDeleteLoading(true);
-    setGlobalError("");
     try {
       await deleteMeeting(deletingId);
       setIsConfirmOpen(false);
       setDeletingId(null);
+      showToast("Meeting deleted successfully!");
     } catch (err) {
-      setGlobalError(err.message);
+      showToast(err.message, "error");
     } finally {
       setDeleteLoading(false);
     }
@@ -139,14 +143,14 @@ export default function MeetingsPage() {
   return (
     <AppLayout title="Meetings">
 
-      {/* ── Toast erreur globale (delete / complete) ──────────── */}
-      <Alert
-        message={globalError}
-        mode="toast"
-        autoHide
-        duration={5000}
-        onClose={() => setGlobalError("")}
-      />
+      {/* ── Toast notification (succès ou erreur) ────────────── */}
+      {toast && (
+        <Toast
+          message={toast.message}
+          type={toast.type}
+          onClose={() => setToast(null)}
+        />
+      )}
 
       {/* ── Page header ────────────────────────────────────────── */}
       <div className="flex items-center justify-between mb-6">

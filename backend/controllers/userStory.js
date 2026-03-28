@@ -1,6 +1,7 @@
 import { UserStory } from "../models/UserStory.js";
 import { Sprint } from "../models/Sprint.js";
 import { Project } from "../models/Project.js";
+import Task from "../models/Task.js";
 import { NotFoundError } from "../middlewares/errorHandler.js";
 
 
@@ -63,7 +64,12 @@ export const getUserStoryById = async (req, res, next) => {
     const project = await Project.findById(sprint.projectId);
     if (!project) return res.status(404).json({ message: "Project not found" });
 
-    if (project.studentId.toString() !== userId.toString()) {
+    const isAuthorized =
+      project.studentId.toString() === userId.toString() ||
+      project.academicSupervisorId?.toString() === userId.toString() ||
+      project.companySupervisorId?.toString() === userId.toString();
+
+    if (!isAuthorized) {
       return res.status(403).json({ message: "Unauthorized access" });
     }
 
@@ -174,15 +180,36 @@ export const getUserStoriesBySprint = async (req, res, next) => {
 
     const project = await Project.findById(sprint.projectId);
 
-    if (project.studentId.toString() !== req.auth.userId.toString()) {
+    const isAuthorized =
+      project.studentId.toString() === req.auth.userId.toString() ||
+      project.academicSupervisorId?.toString() === req.auth.userId.toString() ||
+      project.companySupervisorId?.toString() === req.auth.userId.toString();
+
+    if (!isAuthorized) {
       throw new Error("Unauthorized access");
     }
 
     const models = await UserStory.find({
       sprintId: req.params.sprintId,
-    }).populate("sprintId");
+    }).populate("sprintId").lean();
 
-    res.status(200).json({ models });
+    // Fetch tasks for all user stories in this sprint
+    const userStoryIds = models.map(m => m._id);
+    const allTasks = await Task.find({ userStory: { $in: userStoryIds } }).select("status userStory").lean();
+
+    const modelsWithProgress = models.map(model => {
+      const usTasks = allTasks.filter(t => t.userStory.toString() === model._id.toString());
+      const totalTasks = usTasks.length;
+      const doneTasks = usTasks.filter(t => t.status === "DONE").length;
+      return {
+        ...model,
+        totalTasks,
+        doneTasks,
+        progress: totalTasks === 0 ? 0 : Math.round((doneTasks / totalTasks) * 100)
+      };
+    });
+
+    res.status(200).json({ models: modelsWithProgress });
 
   } catch (e) {
     next(e);

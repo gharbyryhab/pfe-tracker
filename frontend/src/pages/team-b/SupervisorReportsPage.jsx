@@ -25,8 +25,12 @@ import {
   Building2,
   GraduationCap,
   Briefcase,
-  History
+  History,
+  Hourglass,
+  CheckCircle2,
+  AlertTriangle
 } from 'lucide-react';
+import { useMemo } from 'react';
 
 const SupervisorReportsPage = () => {
   const { userId } = useParams();
@@ -34,6 +38,7 @@ const SupervisorReportsPage = () => {
   const { user, token } = useAuthStore();
   const [projects, setProjects] = useState([]);
   const [projectsWithReports, setProjectsWithReports] = useState([]);
+  const [validations, setValidations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [notification, setNotification] = useState(null);
@@ -97,6 +102,20 @@ const SupervisorReportsPage = () => {
       );
 
       setProjectsWithReports(projectsWithLastReport);
+
+      // Fetch all validations for supervised students
+      const studentIds = [...new Set(supervised.map(p => p.studentId?._id || p.studentId).filter(Boolean))];
+      const allValidationsResults = await Promise.all(
+        studentIds.map(async (sid) => {
+          try {
+            const res = await reportVersionApi.getValidationsByStudent(sid, token);
+            return Array.isArray(res?.model) ? res.model : [];
+          } catch (e) {
+            return [];
+          }
+        })
+      );
+      setValidations(allValidationsResults.flat());
     } catch (error) {
       console.error('Failed to load projects:', error);
       showNotification('Failed to load projects', 'error');
@@ -170,6 +189,46 @@ const SupervisorReportsPage = () => {
     project.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
     project.description?.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const latestValidationByReportId = useMemo(() => {
+    const byReport = new Map();
+    const sorted = [...validations].sort((a, b) =>
+      new Date(b.validationDate || b.createdAt || 0) - new Date(a.validationDate || a.createdAt || 0)
+    );
+    sorted.forEach((validation) => {
+      const reportId = validation?.reportVersionId?._id || validation?.reportVersionId;
+      if (!reportId) return;
+      const key = String(reportId);
+      if (!byReport.has(key)) {
+        byReport.set(key, validation);
+      }
+    });
+    return byReport;
+  }, [validations]);
+
+  const getReportStatusDisplay = (report) => {
+    if (!report) return null;
+    const latestValidation = latestValidationByReportId.get(String(report._id));
+    if (!latestValidation) {
+      return {
+        variant: 'standby',
+        label: 'Pending validation',
+        icon: <Hourglass className="h-3 w-3 text-amber-600" />
+      };
+    }
+    if (latestValidation.status) {
+      return {
+        variant: 'validated',
+        label: 'Validated',
+        icon: <CheckCircle2 className="h-3 w-3 text-green-600" />
+      };
+    }
+    return {
+      variant: 'invalidated',
+      label: 'Invalidated',
+      icon: <AlertTriangle className="h-3 w-3 text-red-600" />
+    };
+  };
 
   return (
     <AppLayout title="Supervised Projects - Reports">
@@ -328,9 +387,18 @@ const SupervisorReportsPage = () => {
 
                     {project.latestReport ? (
                       <div className="mt-3 pt-3 border-t border-gray-100">
-                        <div className="flex items-center gap-2 mb-2">
-                          <Sparkles className="h-4 w-4 text-amber-500" />
-                          <span className="text-xs font-medium text-gray-700">Latest Version</span>
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                          <div className="flex items-center gap-2">
+                            <Sparkles className="h-4 w-4 text-amber-500" />
+                            <span className="text-xs font-medium text-gray-700">Latest Version</span>
+                          </div>
+                          {getReportStatusDisplay(project.latestReport) && (
+                            <Badge
+                              {...getReportStatusDisplay(project.latestReport)}
+                              size="sm"
+                              className="text-[10px] py-0 px-2 h-5"
+                            />
+                          )}
                         </div>
                         <div className="bg-gray-50 rounded-lg p-3 mb-3">
                           <p className="font-medium text-gray-800 text-sm truncate">

@@ -34,7 +34,10 @@ import {
   RefreshCw,
   Search,
   X,
-  FileCheck
+  FileCheck,
+  GraduationCap,
+  Briefcase,
+  Building2
 } from 'lucide-react';
 
 const ReportVersionPage = () => {
@@ -121,19 +124,24 @@ const ReportVersionPage = () => {
 
   useEffect(() => {
     const fetchStudentValidations = async () => {
-      const studentId = user?._id || user?.id;
-      if (!token || !studentId || user?.role !== 'student') return;
+      if (!token || !user) return;
+
+      const isStudent = user.role === 'student';
+      // Si superviseur, extraire l'ID étudiant du projet. Si étudiant, utiliser son propre ID.
+      let studentIdToFetch = isStudent ? (user?._id || user?.id) : (project?.studentId?._id || project?.studentId);
+
+      if (!studentIdToFetch) return;
+
       try {
-        const res = await reportVersionApi.getValidationsByStudent(studentId, token);
+        const res = await reportVersionApi.getValidationsByStudent(studentIdToFetch, token);
         setValidations(Array.isArray(res?.model) ? res.model : []);
       } catch (error) {
-        // Keep page functional even if validations endpoint fails.
         console.error('Failed to load validation history:', error);
         setValidations([]);
       }
     };
     fetchStudentValidations();
-  }, [token, user?._id, user?.id, user?.role]);
+  }, [token, user?._id, user?.id, user?.role, project]);
 
   const showNotification = (message, type = 'success') => {
     setNotification({ message, type });
@@ -295,13 +303,16 @@ const ReportVersionPage = () => {
       };
     }
     const comment = typeof latestValidation.comment === 'string' ? latestValidation.comment.trim() : '';
+    const isAcademic = !!latestValidation.academicSupervisorId;
+
     if (latestValidation.status) {
       return {
         variant: 'validated',
         label: 'Validated',
         badgeClassName: 'ring-2 ring-green-200 shadow-sm border border-green-100/80',
         icon: <CheckCircle2 className="h-3.5 w-3.5 text-green-700 shrink-0" />,
-        feedback: comment || null, // include comment if exists
+        feedback: comment || null,
+        isAcademic
       };
     }
     return {
@@ -310,6 +321,7 @@ const ReportVersionPage = () => {
       badgeClassName: 'ring-2 ring-red-200 shadow-sm border border-red-100/80',
       icon: <AlertTriangle className="h-3.5 w-3.5 text-red-700 shrink-0" />,
       feedback: comment || null,
+      isAcademic
     };
   };
 
@@ -677,10 +689,11 @@ const ReportVersionPage = () => {
                             ? 'border-green-200 bg-green-50 text-green-900'
                             : 'border-red-200 bg-red-50 text-red-900'
                         }`}>
-                          <span className={`font-semibold ${
+                          <span className={`font-semibold flex items-center gap-1.5 ${
                             validationDisplay.variant === 'validated' ? 'text-green-800' : 'text-red-800'
                           }`}>
-                            Supervisor note · 
+                            {validationDisplay.isAcademic ? <GraduationCap className="h-3.5 w-3.5" /> : <Briefcase className="h-3.5 w-3.5" />}
+                            <span>Supervisor note · </span>
                           </span>
                           {validationDisplay.feedback}
                         </div>

@@ -1,6 +1,6 @@
 // components/team-d/meetings/MeetingForm.jsx
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Input, Textarea, DateInput } from "../../shared/Input";
 import { Button } from "../../shared/Button";
 import { Modal } from "../../shared/Modal";
@@ -50,15 +50,6 @@ export default function MeetingForm({ meeting, onSubmit, onClose, loading, apiEr
     return null;
   });
 
-  // ── réinitialiser les champs liés au sprint quand sprintId change
-  useEffect(() => {
-    setForm((prev) => ({ ...prev, userStoryId: null, taskId: null }));
-  }, [form.sprintId]);
-
-  // ── réinitialiser taskId quand userStoryId change ─────────────
-  useEffect(() => {
-    setForm((prev) => ({ ...prev, taskId: null }));
-  }, [form.userStoryId]);
 
   // ── handler générique pour les champs texte ───────────────────
   const handleChange = (e) => {
@@ -67,11 +58,20 @@ export default function MeetingForm({ meeting, onSubmit, onClose, loading, apiEr
     setErrors((prev) => ({ ...prev, [name]: "" }));
   };
 
-  // ── handler pour les ResourceSelect ──────────────────────────
-  const handleSelectChange = (name, value) => {
-    setForm((prev) => ({ ...prev, [name]: value }));
-    setErrors((prev) => ({ ...prev, [name]: "" }));
-  };
+// ── handler pour les ResourceSelect ──────────────────────────
+// le reset des champs enfants est géré ici directement
+// pour éviter les useEffect qui s'exécutent aussi au montage
+const handleSelectChange = (name, value) => {
+  setForm((prev) => {
+    const updated = { ...prev, [name]: value };
+    // si sprint change → reset user story et task
+    if (name === "sprintId")    { updated.userStoryId = null; updated.taskId = null; }
+    // si user story change → reset task
+    if (name === "userStoryId") { updated.taskId = null; }
+    return updated;
+  });
+  setErrors((prev) => ({ ...prev, [name]: "" }));
+};
 
   // ── basculer vers le mode "sprint" ────────────────────────────
   // Vide les champs report en même temps
@@ -169,7 +169,11 @@ export default function MeetingForm({ meeting, onSubmit, onClose, loading, apiEr
   // ── listes dérivées pour les selects cascadants ───────────────
   const userStories = getUserStoriesForSprint(form.sprintId);
   const tasks       = getTasksForUserStory(form.sprintId, form.userStoryId);
-
+  console.log("sprints", sprints);
+  console.log("userStories", userStories);
+  console.log("tasks", tasks);
+  console.log("form.sprintId", form.sprintId);
+  console.log("form.userStoryId", form.userStoryId);
   return (
     <>
       {/* ── Header ─────────────────────────────────────────────── */}
@@ -323,7 +327,7 @@ export default function MeetingForm({ meeting, onSubmit, onClose, loading, apiEr
                             User Story <span className="text-red-500 ml-0.5">*</span>
                           </label>
                           <ResourceSelect
-                            fetchFn={() => Promise.resolve(userStories)}
+                            items={userStories}
                             labelKey="title"
                             placeholder="Select a user story..."
                             value={form.userStoryId}
@@ -340,8 +344,8 @@ export default function MeetingForm({ meeting, onSubmit, onClose, loading, apiEr
                       {/* Task — visible seulement si une user story est choisie */}
                       {form.userStoryId && (
                         <ResourceSelect
+                          items={tasks}
                           label="Task"
-                          fetchFn={() => Promise.resolve(tasks)}
                           labelKey="title"
                           placeholder="Select a task... (optional)"
                           value={form.taskId}

@@ -20,6 +20,7 @@ import { cn } from "../../lib/utils";
  */
 export default function ResourceSelect({
   fetchFn,
+  items: itemsProp,     // ← items passés directement (priorité sur fetchFn)
   labelKey      = "title",
   valueKey      = "_id",
   placeholder   = "Select...",
@@ -31,10 +32,10 @@ export default function ResourceSelect({
   disabled      = false,
 }) {
   // ── fetched items from API ────────────────────────────────────
-  const [items,   setItems]   = useState([]);
-  const [loading, setLoading] = useState(true);
+  // si itemsProp est fourni, on l'utilise directement sans fetch
+  const [items,   setItems]   = useState(itemsProp || []);
+  const [loading, setLoading] = useState(itemsProp ? false : true);
   const [error,   setError]   = useState("");
-
   // ── dropdown open/close ───────────────────────────────────────
   const [isOpen,  setIsOpen]  = useState(false);
 
@@ -45,7 +46,17 @@ export default function ResourceSelect({
   const containerRef = useRef(null);
 
   // ── fetch items on mount ──────────────────────────────────────
+  // ── sync items quand itemsProp change (selects cascadants) ────
   useEffect(() => {
+    if (itemsProp !== undefined) {
+      setItems(itemsProp || []);
+      setLoading(false);
+    }
+  }, [itemsProp]);
+
+  // ── fetch items on mount — seulement si pas de itemsProp ──────
+  useEffect(() => {
+    if (itemsProp !== undefined) return; // items gérés via prop
     if (!fetchFn) return;
     const load = async () => {
       try {
@@ -60,7 +71,7 @@ export default function ResourceSelect({
       }
     };
     load();
-  }, []); // ← runs once on mount, fetchFn is stable
+  }, []);
 
   // ── close dropdown when clicking outside ─────────────────────
   useEffect(() => {
