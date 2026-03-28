@@ -533,7 +533,7 @@ export default function TasksPage() {
                   onClick={openProjectReport}
                   disabled={!projectReportSelection}
                 >
-                  Générer le rapport
+                Generate Report
                 </Button>
               </div>
             </Card.Body>
@@ -568,7 +568,7 @@ export default function TasksPage() {
                   onClick={openSprintReport}
                   disabled={!sprintReportSelection}
                 >
-                  Générer le rapport
+                  Generate Report
                 </Button>
               </div>
             </Card.Body>
