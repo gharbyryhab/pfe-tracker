@@ -12,8 +12,7 @@ import ConfirmDialog from "../../components/shared/ConfirmDialog";
 import Toast from "../../components/shared/Toast";
 import {
   AlertCircle, Plus, Zap, PenLine,
-  Trash2, ClipboardList, X, Search,
-  ArrowLeft,
+  Trash2, ClipboardList, X, Search, ArrowLeft,
 } from "lucide-react";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -99,35 +98,33 @@ export default function SprintsPage() {
     deleteSprint,
   } = useSprints();
 
-  // Permissions
+  // ── Permissions ───────────────────────────────────────────────────────────
   const isStudent    = role === "student";
   const isSupervisor = role === "academic_supervisor" || role === "company_supervisor";
-  const canEdit      = isStudent; // only students can create/edit/delete
+  const canEdit      = isStudent;
 
-  // Modal visibility
+  // ── Modal state ───────────────────────────────────────────────────────────
   const [showCreateModal,  setShowCreateModal]  = useState(false);
   const [showDetailModal,  setShowDetailModal]  = useState(false);
   const [showEditModal,    setShowEditModal]    = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [selectedSprint,   setSelectedSprint]  = useState(null);
 
-  // Selected sprint
-  const [selectedSprint, setSelectedSprint] = useState(null);
-
-  // Forms
+  // ── Form state ────────────────────────────────────────────────────────────
   const [createForm,   setCreateForm]   = useState(EMPTY_FORM);
   const [editForm,     setEditForm]     = useState(EMPTY_FORM);
   const [createErrors, setCreateErrors] = useState({});
   const [editErrors,   setEditErrors]   = useState({});
 
-  // Async
+  // ── Async state ───────────────────────────────────────────────────────────
   const [submitting, setSubmitting] = useState(false);
   const [deleting,   setDeleting]   = useState(false);
 
-  // Toast
+  // ── Toast ─────────────────────────────────────────────────────────────────
   const [toast, setToast] = useState(null);
   const showToast = (message, type = "success") => setToast({ message, type });
 
-  // Search / filter
+  // ── Search / filter ───────────────────────────────────────────────────────
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
 
@@ -145,7 +142,7 @@ export default function SprintsPage() {
     });
   }, [sprints, search, filter]);
 
-  // ── Open / close helpers ──────────────────────────────────────────────────
+  // ── Helpers ───────────────────────────────────────────────────────────────
   const openDetail = (sprint) => { setSelectedSprint(sprint); setShowDetailModal(true); };
 
   const openEdit = (sprint) => {
@@ -167,10 +164,18 @@ export default function SprintsPage() {
     setShowDeleteDialog(true);
   };
 
-  const closeCreateModal = () => { setShowCreateModal(false); setCreateForm(EMPTY_FORM); setCreateErrors({}); };
-  const closeEditModal   = () => { setShowEditModal(false);   setEditErrors({}); };
+  const closeCreateModal = () => {
+    setShowCreateModal(false);
+    setCreateForm(EMPTY_FORM);
+    setCreateErrors({});
+  };
 
-  // ── CRUD handlers ─────────────────────────────────────────────────────────
+  const closeEditModal = () => {
+    setShowEditModal(false);
+    setEditErrors({});
+  };
+
+  // ── CRUD ──────────────────────────────────────────────────────────────────
   const handleCreate = async (e) => {
     e.preventDefault();
     const errors = validateForm(createForm);
@@ -218,13 +223,11 @@ export default function SprintsPage() {
     }
   };
 
-  // ── Student: loading redirect ─────────────────────────────────────────────
+  // ── Early returns by role ─────────────────────────────────────────────────
   if (isStudent && !projectId) {
     return (
       <AppLayout title="Sprints">
-        {projectsLoading ? (
-          <Spinner />
-        ) : !hasProject ? (
+        {projectsLoading ? <Spinner /> : !hasProject ? (
           <EmptyState
             icon={Zap}
             title="No project found"
@@ -240,7 +243,6 @@ export default function SprintsPage() {
     );
   }
 
-  // ── Supervisor: must select a project first ───────────────────────────────
   if (isSupervisor && !projectId) {
     return (
       <AppLayout title="Sprints">
@@ -275,7 +277,6 @@ export default function SprintsPage() {
       {/* Page Header */}
       <div className="mb-5">
         <div className="flex items-center gap-3">
-          {/* Back button for supervisors */}
           {isSupervisor && projectId && (
             <button
               onClick={() => navigate("/projects")}
@@ -295,7 +296,6 @@ export default function SprintsPage() {
           </div>
         </div>
 
-        {/* Read-only notice for supervisors */}
         {isSupervisor && (
           <div className="mt-3 flex items-center gap-2 text-xs text-amber-700
             bg-amber-50 border border-amber-200 px-3 py-2 rounded-lg w-fit">
@@ -307,8 +307,6 @@ export default function SprintsPage() {
 
       {/* Toolbar */}
       <div className="flex items-center gap-3 mb-6">
-
-        {/* Search */}
         <div className="relative flex items-center flex-1 max-w-xs">
           <Search className="h-4 w-4 text-gray-400 absolute left-3 pointer-events-none" />
           <input
@@ -322,7 +320,6 @@ export default function SprintsPage() {
           />
         </div>
 
-        {/* Filter tabs */}
         <div className="flex items-center gap-1 bg-gray-100 rounded-lg p-1">
           {FILTER_OPTIONS.map((opt) => (
             <button
@@ -340,7 +337,6 @@ export default function SprintsPage() {
 
         <div className="flex-1" />
 
-        {/* New Sprint — students only */}
         {canEdit && (
           <Button
             variant="primary"
@@ -352,7 +348,7 @@ export default function SprintsPage() {
         )}
       </div>
 
-      {/* Global fetch error */}
+      {/* Global error */}
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-600 text-sm
           px-4 py-3 rounded-xl mb-4 flex items-center gap-2">
@@ -384,7 +380,12 @@ export default function SprintsPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filteredSprints.map((sprint) => {
             const status   = getSprintStatus(sprint.startDate, sprint.endDate);
-            const progress = getSprintProgress(sprint.startDate, sprint.endDate);
+            // ── progress basé sur tâches (vient du backend) ──
+            const progress = getSprintProgress(
+              sprint.startDate,
+              sprint.endDate,
+              sprint.progress
+            );
             return (
               <Card key={sprint._id} variant="interactive" onClick={() => openDetail(sprint)}>
                 <Card.Header>
@@ -403,7 +404,14 @@ export default function SprintsPage() {
                       style={{ width: `${progress}%` }}
                     />
                   </div>
-                  <p className="text-xs text-gray-400">{progress}% completed</p>
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs text-gray-400">{progress}% completed</p>
+                    {sprint.totalTasks > 0 && (
+                      <p className="text-xs text-gray-400">
+                        {sprint.doneTasks}/{sprint.totalTasks} tasks
+                      </p>
+                    )}
+                  </div>
                 </Card.Body>
               </Card>
             );
@@ -474,43 +482,66 @@ export default function SprintsPage() {
           />
           <Modal.Body>
             <div className="space-y-5">
+
+              {/* Status */}
               <div className="flex items-center gap-2">
                 <span className="text-sm text-gray-500">Status:</span>
                 <Badge variant={getSprintBadgeVariant(
                   getSprintStatus(selectedSprint.startDate, selectedSprint.endDate)
                 )} />
               </div>
+
+              {/* Description */}
               <div>
                 <p className="text-sm font-semibold text-gray-700 mb-1">Description</p>
                 <p className="text-sm text-gray-500">
                   {selectedSprint.description || "No description provided"}
                 </p>
               </div>
+
+              {/* Progress basé sur tâches */}
               <div>
-                <p className="text-sm font-semibold text-gray-700 mb-2">Progress</p>
+                <div className="flex items-center justify-between mb-2">
+                  <p className="text-sm font-semibold text-gray-700">Progress</p>
+                  {selectedSprint.totalTasks > 0 && (
+                    <span className="text-xs text-gray-400">
+                      {selectedSprint.doneTasks} / {selectedSprint.totalTasks} tasks done
+                    </span>
+                  )}
+                </div>
                 {(() => {
-                  const p = getSprintProgress(selectedSprint.startDate, selectedSprint.endDate);
+                  const p = getSprintProgress(
+                    selectedSprint.startDate,
+                    selectedSprint.endDate,
+                    selectedSprint.progress
+                  );
                   return (
                     <>
                       <div className="w-full bg-gray-100 rounded-full h-2.5 mb-1.5">
-                        <div className="bg-primary-600 h-2.5 rounded-full" style={{ width: `${p}%` }} />
+                        <div
+                          className="bg-primary-600 h-2.5 rounded-full transition-all"
+                          style={{ width: `${p}%` }}
+                        />
                       </div>
-                      <p className="text-xs text-gray-400">{p}% completed</p>
+                      <p className="text-xs text-gray-400">
+                        {selectedSprint.totalTasks === 0
+                          ? "No tasks yet — add tasks to track progress"
+                          : `${p}% completed`}
+                      </p>
                     </>
                   );
                 })()}
               </div>
+
             </div>
           </Modal.Body>
           <Modal.Footer className="flex-wrap">
-            {/* Edit / Delete — students only */}
             {canEdit && (
               <>
                 <Button variant="ghost"  iconLeft={<PenLine className="h-4 w-4" />} onClick={() => openEdit(selectedSprint)}>Edit</Button>
                 <Button variant="danger" iconLeft={<Trash2  className="h-4 w-4" />} onClick={() => openDelete(selectedSprint)}>Delete</Button>
               </>
             )}
-            {/* User Stories — everyone */}
             <Button
               variant="secondary"
               iconLeft={<ClipboardList className="h-4 w-4" />}
@@ -570,7 +601,7 @@ export default function SprintsPage() {
         </Modal>
       )}
 
-      {/* ── Delete Confirm — student only ────────────────────────────────── */}
+      {/* ── Delete Confirm — student only ─────────────────────────────────── */}
       {canEdit && (
         <ConfirmDialog
           isOpen={showDeleteDialog}
