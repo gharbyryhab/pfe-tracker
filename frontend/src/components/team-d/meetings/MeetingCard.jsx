@@ -8,9 +8,11 @@ import {Section } from "../../shared/Section";
 
 // ── derive status from meeting data ──────────────────────────────
 const getMeetingStatus = (meeting) => {
-  if (meeting.meetingSummary) return "validated_meeting";
   const isPast = new Date(meeting.date) < new Date();
-  return isPast ? "completed" : "planned";
+  if (isPast && meeting.isContentValidated)  return "meeting_done";
+  if (isPast && !meeting.isContentValidated) return "meeting_missed";
+  if (!isPast && meeting.isContentValidated) return "meeting_validated";
+  return "meeting_planned";
 };
 
 export default function MeetingCard({ meeting, isStudent  , onClick }) {
