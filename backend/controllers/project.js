@@ -1,4 +1,7 @@
 import { Project } from "../models/Project.js";
+import { Sprint } from "../models/Sprint.js"; 
+import {UserStory} from "../models/UserStory.js";
+import Task from "../models/Task.js";
 import { User } from "../models/User.js";
 import {
   NotFoundError,
@@ -149,6 +152,54 @@ export const deleteProject = async (req, res, next) => {
     }
     await Project.findByIdAndDelete(req.params.projectId);
     res.status(200).json({ message: "Project deleted successfully" });
+  } catch (e) {
+    next(e);
+  }
+};
+
+
+export const getAcademicSupervisorStudentsProjects = async (req, res, next) => {
+  try {
+    const supervisorId = req.auth.userId;
+    const projects = await Project.find({ academicSupervisorId: supervisorId })
+      .populate("studentId", "name email"); 
+
+    res.status(200).json({ models: projects });
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const getCompanySupervisorStudentsProjects = async (req, res, next) => {
+  try {
+    const supervisorId = req.auth.userId;
+    const projects = await Project.find({ companySupervisorId: supervisorId })
+      .populate("studentId", "name email"); 
+    res.status(200).json({ models: projects });
+  } catch (err) {
+    next(err);
+  }
+};
+
+
+
+export const getProjectTracking = async (req, res, next) => {
+  try {
+    const { projectId } = req.params;
+
+    const project = await Project.findById(projectId);
+    if (!project) throw new NotFoundError("Project");
+
+    const sprints = await Sprint.find({ projectId }).lean();
+
+    for (let sprint of sprints) {
+      sprint.userStories = await UserStory.find({ sprintId: sprint._id }).lean();
+      for (let us of sprint.userStories) {
+        us.tasks = await Task.find({ userStory: us._id }).lean();
+      }
+    }
+
+    res.status(200).json({ project, sprints });
   } catch (e) {
     next(e);
   }

@@ -8,11 +8,12 @@ export const validateEntitySchema = Joi.object({
   comment: Joi.string().trim().max(500).optional().allow(''),
   taskId: Joi.string().hex().length(24).optional(),
   reportVersionId: Joi.string().hex().length(24).optional(),
+  userStoryId: Joi.string().hex().length(24).optional(),
   studentId: Joi.string().hex().length(24).required().messages({
     'any.required': "L'ID de l'étudiant est requis"
   }),
   meetingId: Joi.string().hex().length(24).optional().allow(null)
-}).xor('taskId', 'reportVersionId');
+}).xor('taskId', 'reportVersionId', 'userStoryId')
 
 export const validateTaskByCompanySchema = Joi.object({
   isValid: Joi.boolean().required(),

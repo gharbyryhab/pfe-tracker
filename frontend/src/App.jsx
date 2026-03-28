@@ -6,6 +6,9 @@ import SignupPage from "./pages/auth/SignupPage";
 import DashboardPage from "./pages/team-a/DashboardPage";
 import ProjectsPage from "./pages/team-a/ProjectsPage";
 import SprintsPage from "./pages/team-a/SprintsPage";
+import StudentsProjectsListPage from "./pages/team-d/StudentsProjectsListPage";
+import StudentTrackingPage from "./pages/team-d/StudentTrackingPage";
+import StudentValidationsPage from "./pages/team-d/StudentValidationsPage";
 
 // Route protégée — redirige vers /login si pas connecté
 const PrivateRoute = ({ children }) => {
@@ -22,6 +25,20 @@ export default function App() {
         <Route path="/signup" element={<SignupPage />} />
 
 
+  {/* Route pour la liste globale des étudiants */}
+       <Route path="/supervisor/projects" element={<StudentsProjectsListPage />}/>
+        
+        {/* Route dynamique pour le suivi d'un étudiant spécifique */}
+          <Route
+            path="/track-student-project/:studentId/:projectId"
+            element={<StudentTrackingPage />}
+          />
+
+          <Route
+            path="/student-validations/:studentId"
+            element={<StudentValidationsPage />}
+          />
+          
         {/* Protégées */}
         <Route
           path="/dashboard"
