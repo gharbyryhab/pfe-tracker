@@ -73,7 +73,8 @@ export default function Sidebar() {
       { label: "Dashboard", path: "/dashboard", icon: <LayoutDashboard className="h-5 w-5" /> },
       {label: "Projects", path: "/projects" , icon: <FolderOpen className="h-5 w-5" />},      { label: "Sprints", path: "/sprints", icon: <Zap className="h-5 w-5" /> },
     
-      { label: "Meetings", path: "/meetings", icon: <Calendar className="h-5 w-5" /> },
+      ...(!isCompanySupervisor ? [{ label: "Meetings", path: "/meetings", icon: <Calendar className="h-5 w-5" /> }] : []),
+
       
     ];
 
