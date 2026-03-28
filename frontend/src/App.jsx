@@ -15,9 +15,9 @@ import UserStoriesPage from "./pages/team-b/UserStoriesPage";
 import TasksPage from "./pages/team-c/TasksPage";
 import MeetingsPage from "./pages/team-d/MeetingsPage";
 import ReportVersionPage from "./pages/team-b/ReportVersionPage";
-import SupervisorProjectsPage from "./pages/team-b/SupervisorProjectsPage";
-import SupervisorProjectReportsPage from "./pages/team-b/SupervisorProjectReportsPage";
 import ProtectedRoute from "./components/shared/ProtectedRoute";
+import SupervisorReportsPage from "./pages/team-b/SupervisorReportsPage";
+import SupervisorReportHistoryPage from "./pages/team-b/SupervisorReportHistoryPage";
 
 function RootRedirect() {
   const token = useAuthStore((s) => s.token);
@@ -127,6 +127,25 @@ export default function App() {
           }
         />
 
+               {/* Supervisor Reports */}
+              <Route
+                path="/supervised-projects"
+                element={
+                  <ProtectedRoute>
+                    <SupervisorReportsPage />
+                  </ProtectedRoute>
+                }
+              />
+
+       <Route
+          path="/supervised-projects/:projectId/report-versions"
+          element={
+            <ProtectedRoute>
+              <SupervisorReportHistoryPage />
+            </ProtectedRoute>
+          }
+        />
+
         {/* team-d */}
         <Route
           path="/meetings"
@@ -137,20 +156,12 @@ export default function App() {
           }
         />
 
-        {/* Supervisor Reports - URLs sémantiques */}
-        <Route
-          path="/supervisor/projects"
-          element={
-            <ProtectedRoute>
-              <SupervisorProjectsPage />
-            </ProtectedRoute>
-          }
-        />
+
         <Route
           path="/supervisor/projects/:projectId/reports"
           element={
             <ProtectedRoute>
-              <SupervisorProjectReportsPage />
+              <SupervisorReportsPage />
             </ProtectedRoute>
           }
         />

@@ -39,25 +39,30 @@ export default function Sidebar() {
   console.log('Sidebar - isCompanySupervisor:', isCompanySupervisor);
 
   useEffect(() => {
-    const fetchProject = async () => {
-      if (!token || !isStudent) {
-        setLoadingProject(false);
-        return;
+  const fetchProject = async () => {
+    if (!token || !isStudent) {
+      setLoadingProject(false);
+      return;
+    }
+    try {
+      const projects = await projectApi.getAll(token);
+      const studentId = user?._id || user?.id;
+      const studentProject = projects.find(p => 
+        p.studentId === studentId ||
+        p.studentId?._id === studentId ||
+        String(p.studentId) === String(studentId)
+      );
+      if (studentProject) {
+        setProjectId(studentProject._id);
       }
-      try {
-        const projects = await projectApi.getAll(token);
-        const studentProject = projects.find(p => p.studentId === (user?._id || user?.id));
-        if (studentProject) {
-          setProjectId(studentProject._id);
-        }
-      } catch (error) {
-        console.error("Failed to load projects:", error);
-      } finally {
-        setLoadingProject(false);
-      }
-    };
-    fetchProject();
-  }, [token, isStudent, user]);
+    } catch (error) {
+      console.error("Failed to load projects:", error);
+    } finally {
+      setLoadingProject(false);
+    }
+  };
+  fetchProject();
+}, [token, isStudent, user]); 
 
   const photoUrl = user?.profilePhoto ? `${BASE_SERVER_URL}/${user.profilePhoto}` : null;
   const initial = user?.name?.[0]?.toUpperCase() || "?";
@@ -82,7 +87,7 @@ export default function Sidebar() {
         icon: <BarChart2 className="h-5 w-5" />
       });
     } else if (isSupervisor) {
-      const reportPath = `/supervisor/projects`;
+      const reportPath = `/supervised-projects`;
       console.log('Sidebar - Adding supervisor reports link:', reportPath);
       links.push({
         label: "Reports",
