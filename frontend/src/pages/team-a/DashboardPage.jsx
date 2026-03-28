@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import AppLayout from "../../components/shared/AppLayout";
 import { useAuthStore } from "../../store/authStore";
 import { useDashboardStore } from "../../store/dashboardStore";
@@ -73,6 +73,7 @@ function DashboardView({ selectedProject, overview, journal }) {
 }
 
 export default function DashboardPage() {
+  const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const role = user?.role;
   const projects = useDashboardStore((s) => s.projects);
@@ -88,9 +89,24 @@ export default function DashboardPage() {
   const isSupervisor =
     role === "academic_supervisor" || role === "company_supervisor";
 
+  // Récupérer l'ID du projet étudiant pour la redirection Reports
+  const projectId = selectedProject?._id;
+
   useEffect(() => {
     loadDashboard();
   }, [loadDashboard]);
+
+  // Redirection vers Reports (si nécessaire via un bouton)
+  // Note: Si vous avez un bouton Reports dans le dashboard, vous devrez l'ajouter
+  const handleReportsClick = () => {
+    if (isStudent && projectId) {
+      navigate(`/projects/${projectId}/reports`);
+    } else if (isSupervisor) {
+      navigate(`/supervisor/projects`);
+    } else {
+      alert("Access denied. You don't have permission to view reports.");
+    }
+  };
 
   return (
     <AppLayout title="Dashboard">

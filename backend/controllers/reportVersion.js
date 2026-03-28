@@ -1,3 +1,4 @@
+// controllers/reportVersion.js - Version avec logs de débogage
 import { ReportVersion } from "../models/ReportVersion.js";
 import { Project } from "../models/Project.js";
 import { Log } from "../models/Log.js";
@@ -244,6 +245,7 @@ export const updateReportVersion = async (req, res, next) => {
   }
 };
 
+// VERSION CORRIGÉE DE replaceReportFile AVEC LOGS
 export const replaceReportFile = async (req, res, next) => {
   let uploadedFilePath = null;
   
@@ -251,7 +253,24 @@ export const replaceReportFile = async (req, res, next) => {
     const { reportId } = req.params;
     const { title, fileName } = req.body;
 
+    // ========== LOGS DE DÉBOGAGE ==========
+    console.log('========================================');
+    console.log('🔧 REPLACE FILE DEBUG START');
+    console.log('========================================');
+    console.log('📌 reportId:', reportId);
+    console.log('📌 title from body:', title);
+    console.log('📌 fileName from body:', fileName);
+    console.log('📌 req.file:', req.file);
+    if (req.file) {
+      console.log('   - originalname:', req.file.originalname);
+      console.log('   - path:', req.file.path);
+      console.log('   - size:', req.file.size);
+    }
+    console.log('📌 req.body:', req.body);
+    console.log('========================================');
+
     if (!req.file) {
+      console.log('❌ ERROR: No file received');
       return res.status(400).json({ 
         status: "error",
         message: "PDF file is required" 
@@ -260,21 +279,41 @@ export const replaceReportFile = async (req, res, next) => {
 
     uploadedFilePath = req.file.path;
 
+    console.log('🔍 Looking for report with ID:', reportId);
     const existingReport = await ReportVersion.findById(reportId);
+    
     if (!existingReport) {
-      throw new NotFoundError("ReportVersion");
+      console.log('❌ ERROR: Report not found with ID:', reportId);
+      return res.status(404).json({
+        status: "error",
+        message: `Report not found with ID: ${reportId}`
+      });
     }
 
+    console.log('✅ Existing report found:', {
+      id: existingReport._id,
+      title: existingReport.title,
+      fileName: existingReport.fileName,
+      versionNumber: existingReport.versionNumber,
+      storedFileName: existingReport.storedFileName,
+      path: existingReport.path
+    });
+
     let baseFileName;
+    let newOriginalName = req.file.originalname ? path.parse(req.file.originalname).name : null;
+
     if (fileName && fileName.trim()) {
       baseFileName = fileName.trim();
     } else if (title && title.trim()) {
       baseFileName = title.trim();
+    } else if (newOriginalName) {
+      baseFileName = newOriginalName;
     } else {
-      baseFileName = existingReport.fileName;
+      baseFileName = existingReport.fileName || 'report';
     }
+    console.log('📝 Base filename:', baseFileName);
 
-    const sanitizedBaseName = baseFileName
+    const sanitizedBaseName = String(baseFileName)
       .replace(/[^a-z0-9]/gi, '_')
       .toLowerCase()
       .trim();
@@ -283,19 +322,23 @@ export const replaceReportFile = async (req, res, next) => {
     const uniqueId = Math.random().toString(36).substring(2, 10);
     const newFileName = `${sanitizedBaseName}_v${existingReport.versionNumber}_${timestamp}_${uniqueId}.pdf`;
     const newFilePath = path.join(UPLOAD_DIR, newFileName);
+    
+    console.log('📁 New file path:', newFilePath);
 
     await fs.promises.rename(uploadedFilePath, newFilePath);
     uploadedFilePath = newFilePath;
+    console.log('✅ File moved successfully');
 
     const fileStats = await fs.promises.stat(newFilePath);
+    console.log('📏 New file size:', fileStats.size);
 
     // Delete old file
     if (existingReport.path && fs.existsSync(existingReport.path)) {
       try {
         await fs.promises.unlink(existingReport.path);
-        console.log(`Deleted old file: ${existingReport.path}`);
+        console.log(`🗑️ Deleted old file: ${existingReport.path}`);
       } catch (unlinkError) {
-        console.error(`Error deleting old file:`, unlinkError);
+        console.error(`⚠️ Error deleting old file:`, unlinkError);
       }
     }
 
@@ -303,11 +346,13 @@ export const replaceReportFile = async (req, res, next) => {
       storedFileName: newFileName,
       path: newFilePath,
       fileSize: fileStats.size,
-      mimeType: "application/pdf"
+      mimeType: "application/pdf",
+      fileName: baseFileName
     };
     
     if (title && title.trim()) updateData.title = title.trim();
-    if (fileName && fileName.trim()) updateData.fileName = fileName.trim();
+
+    console.log('📝 Update data:', updateData);
 
     const updatedReport = await ReportVersion.findByIdAndUpdate(
       reportId,
@@ -315,10 +360,12 @@ export const replaceReportFile = async (req, res, next) => {
       { new: true, runValidators: true }
     ).populate("projectId", "title description");
 
+    console.log('✅ Report updated successfully');
+
     await Log.create({
-      eventType: "REPORT_REPLACEMENT",
+      eventType: "REPORT_FILE_REPLACED",
       eventDate: new Date(),
-      description: `Report "${updatedReport.title}" (v${updatedReport.versionNumber}) file replaced`,
+      description: `Report file replaced for "${updatedReport.title}" (v${updatedReport.versionNumber})`,
       projectId: updatedReport.projectId._id,
       userId: req.auth?.userId,
       metadata: {
@@ -329,6 +376,11 @@ export const replaceReportFile = async (req, res, next) => {
       }
     });
 
+    console.log(' Log created');
+    console.log('========================================');
+    console.log(' REPLACE FILE SUCCESS');
+    console.log('========================================');
+
     res.status(200).json({
       status: "success",
       data: updatedReport,
@@ -336,9 +388,16 @@ export const replaceReportFile = async (req, res, next) => {
       message: "File replaced successfully"
     });
   } catch (error) {
+    console.log('========================================');
+    console.log(' REPLACE FILE ERROR');
+    console.log(' Error:', error.message);
+    console.log(' Stack:', error.stack);
+    console.log('========================================');
+    
     if (uploadedFilePath && fs.existsSync(uploadedFilePath)) {
       try {
         await fs.promises.unlink(uploadedFilePath);
+        console.log(` Cleaned up temp file: ${uploadedFilePath}`);
       } catch (unlinkError) {
         console.error("Error cleaning up file:", unlinkError);
       }

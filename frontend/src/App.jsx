@@ -15,6 +15,8 @@ import UserStoriesPage from "./pages/team-b/UserStoriesPage";
 import TasksPage from "./pages/team-c/TasksPage";
 import MeetingsPage from "./pages/team-d/MeetingsPage";
 import ReportVersionPage from "./pages/team-b/ReportVersionPage";
+import SupervisorProjectsPage from "./pages/team-b/SupervisorProjectsPage";
+import SupervisorProjectReportsPage from "./pages/team-b/SupervisorProjectReportsPage";
 import ProtectedRoute from "./components/shared/ProtectedRoute";
 
 function RootRedirect() {
@@ -114,8 +116,10 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+
+        {/* Student Reports - URL sémantique */}
         <Route
-          path="/projects/:projectId/report-versions"
+          path="/projects/:projectId/reports"
           element={
             <ProtectedRoute>
               <ReportVersionPage />
@@ -129,6 +133,24 @@ export default function App() {
           element={
             <ProtectedRoute>
               <MeetingsPage />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Supervisor Reports - URLs sémantiques */}
+        <Route
+          path="/supervisor/projects"
+          element={
+            <ProtectedRoute>
+              <SupervisorProjectsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/supervisor/projects/:projectId/reports"
+          element={
+            <ProtectedRoute>
+              <SupervisorProjectReportsPage />
             </ProtectedRoute>
           }
         />

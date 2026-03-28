@@ -2,6 +2,8 @@ import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "../../store/authStore";
 import { useSidebarStore } from "../../store/sidebarStore";
+import { useNotificationStore } from "../../store/notificationStore";
+import { uploadProfilePhotoApi } from "../../api/auth";
 import { BASE_SERVER_URL } from "../../constants";
 import {
   Menu,
@@ -19,13 +21,26 @@ export default function TopBar({ title }) {
   const { toggle } = useSidebarStore();
   const navigate = useNavigate();
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
   const dropdownRef = useRef();
+  const notifRef = useRef();
+  const inputRef = useRef();
+
+  const userId = user?._id || user?.id;
+  const allNotifications = useNotificationStore((state) => state.notifications);
+  const notifications = allNotifications.filter((n) => String(n.recipientId) === String(userId));
+  const unreadCount = notifications.filter((n) => !n.isRead).length;
+  const markAsRead = useNotificationStore((state) => state.markAsRead);
+  const markAllAsRead = useNotificationStore((state) => state.markAllAsRead);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target))
         setDropdownOpen(false);
+      if (notifRef.current && !notifRef.current.contains(e.target))
+        setNotifOpen(false);
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
@@ -70,11 +85,66 @@ export default function TopBar({ title }) {
         </button>
 
         {/* Bell */}
-        <div className="relative">
-          <button className="w-9 h-9 flex items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 transition border border-gray-200">
+        <div className="relative" ref={notifRef}>
+          <button 
+            onClick={() => setNotifOpen(!notifOpen)}
+            className="w-9 h-9 flex items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 transition border border-gray-200"
+          >
             <Bell className="h-4 w-4" />
+            {unreadCount > 0 && (
+              <span className="absolute -top-1 -right-1 flex items-center justify-center w-4 h-4 bg-red-500 text-white text-[10px] font-bold rounded-full border-2 border-white">
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
+            )}
           </button>
-          <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
+
+          {notifOpen && (
+            <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl py-2 z-50 border border-gray-100 overflow-hidden">
+              <div className="px-4 py-3 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
+                <span className="font-semibold text-gray-800">Notifications</span>
+                {unreadCount > 0 && (
+                  <button 
+                    onClick={() => markAllAsRead(userId)}
+                    className="text-xs text-primary-600 hover:text-primary-700 font-medium"
+                  >
+                    Mark all as read
+                  </button>
+                )}
+              </div>
+              <div className="max-h-80 overflow-y-auto">
+                {notifications.length === 0 ? (
+                  <div className="px-4 py-8 text-center text-sm text-gray-500">
+                    <Bell className="h-8 w-8 text-gray-200 mx-auto mb-2" />
+                    No new notifications
+                  </div>
+                ) : (
+                  notifications.map((notif) => (
+                    <button
+                      key={notif.id}
+                      onClick={() => {
+                        markAsRead(notif.id);
+                        setNotifOpen(false);
+                        navigate(notif.link);
+                      }}
+                      className={`w-full text-left px-4 py-3 hover:bg-gray-50 transition border-b border-gray-50 last:border-0 ${!notif.isRead ? 'bg-primary-50/30' : ''}`}
+                    >
+                      <div className="flex justify-between items-start gap-2">
+                        <p className={`text-sm ${!notif.isRead ? 'font-semibold text-gray-900' : 'text-gray-700'}`}>
+                          {notif.message}
+                        </p>
+                        {!notif.isRead && (
+                          <span className="w-2 h-2 rounded-full bg-primary-500 flex-shrink-0 mt-1.5" />
+                        )}
+                      </div>
+                      <p className="text-xs text-gray-400 mt-1">
+                        {new Date(notif.createdAt).toLocaleDateString()} {new Date(notif.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </p>
+                    </button>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Avatar + dropdown */}

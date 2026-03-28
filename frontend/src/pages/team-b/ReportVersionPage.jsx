@@ -1,8 +1,10 @@
 // pages/team-b/ReportVersionPage.jsx
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import { useReportVersion } from '../../hooks/team-b/useReportVersion';
+import reportVersionApi from '../../api/team-b/reportVersion';
 import { useAuthStore } from '../../store/authStore';
+import { useNotificationStore } from '../../store/notificationStore';
 import { projectApi } from '../../api/projects';
 import AppLayout from '../../components/shared/AppLayout';
 import Card from '../../components/shared/Card';
@@ -25,11 +27,14 @@ import {
   ChevronRight,
   Sparkles,
   Clock,
-  FileCheck,
+  CheckCircle2,
+  AlertTriangle,
+  Hourglass,
   Eye,
   RefreshCw,
   Search,
-  X
+  X,
+  FileCheck
 } from 'lucide-react';
 
 const ReportVersionPage = () => {
@@ -45,6 +50,7 @@ const ReportVersionPage = () => {
   const [project, setProject] = useState(null);
   const [loadingProject, setLoadingProject] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [validations, setValidations] = useState([]);
   const { user, token } = useAuthStore();
   
   const { 
@@ -57,6 +63,31 @@ const ReportVersionPage = () => {
     replaceReportFile,
     refreshReportVersions 
   } = useReportVersion(projectId);
+
+  const { addNotification } = useNotificationStore();
+
+  const notifySupervisors = (type, actionText, fileName) => {
+    if (!project || !user) return;
+    const senderId = user._id || user.id;
+    const projectTitle = project.title || 'Project';
+    const message = `Student ${user.name || 'someone'} ${actionText} "${fileName}" in project "${projectTitle}".`;
+    
+    const notify = (supervisor) => {
+      if (!supervisor) return;
+      const id = supervisor._id || supervisor;
+      addNotification({
+        recipientId: id,
+        senderId,
+        projectId: project._id,
+        type,
+        message,
+        link: `/supervised-projects/${project._id}/report-versions`
+      });
+    };
+
+    notify(project.academicSupervisorId);
+    notify(project.companySupervisorId);
+  };
 
   const isStudent = user?.role === 'student';
   const canEdit = isStudent;
@@ -88,6 +119,22 @@ const ReportVersionPage = () => {
     fetchProject();
   }, [projectId, token]);
 
+  useEffect(() => {
+    const fetchStudentValidations = async () => {
+      const studentId = user?._id || user?.id;
+      if (!token || !studentId || user?.role !== 'student') return;
+      try {
+        const res = await reportVersionApi.getValidationsByStudent(studentId, token);
+        setValidations(Array.isArray(res?.model) ? res.model : []);
+      } catch (error) {
+        // Keep page functional even if validations endpoint fails.
+        console.error('Failed to load validation history:', error);
+        setValidations([]);
+      }
+    };
+    fetchStudentValidations();
+  }, [token, user?._id, user?.id, user?.role]);
+
   const showNotification = (message, type = 'success') => {
     setNotification({ message, type });
     setTimeout(() => setNotification(null), 4000);
@@ -104,6 +151,7 @@ const ReportVersionPage = () => {
     const result = await deleteReportVersion(reportToDelete._id);
     if (result.success) {
       showNotification(`"${reportToDelete.fileName}" deleted successfully`, 'success');
+      notifySupervisors('REPORT_DELETED', 'deleted report', reportToDelete.fileName);
     } else {
       showNotification(result.error, 'error');
     }
@@ -149,6 +197,7 @@ const ReportVersionPage = () => {
     }
   };
 
+  // CORRECTION : Envoyer UNIQUEMENT le fichier, pas les métadonnées
   const handleReplaceSubmit = async (e) => {
     e.preventDefault();
     
@@ -157,16 +206,18 @@ const ReportVersionPage = () => {
       return;
     }
 
+    // Créer FormData avec UNIQUEMENT le fichier
     const formData = new FormData();
     formData.append('file', replaceFile);
-    formData.append('title', selectedReport.title);
-    formData.append('fileName', selectedReport.fileName);
+    
+    // NE PAS envoyer title et fileName - le backend gardera les valeurs existantes
 
     setReplacing(true);
     try {
       const result = await replaceReportFile(selectedReport._id, formData);
       if (result.success) {
         showNotification('File replaced successfully!', 'success');
+        notifySupervisors('REPORT_REPLACED', 'replaced report file', selectedReport.fileName);
         setShowReplaceModal(false);
         setReplaceFile(null);
         setSelectedReport(null);
@@ -174,6 +225,9 @@ const ReportVersionPage = () => {
       } else {
         showNotification(result.error, 'error');
       }
+    } catch (error) {
+      console.error('Replace error:', error);
+      showNotification(error.message || 'File replacement failed', 'error');
     } finally {
       setReplacing(false);
     }
@@ -210,6 +264,53 @@ const ReportVersionPage = () => {
   const getVersionBadgeVariant = (versionNumber) => {
     if (reportVersions.length > 0 && versionNumber === reportVersions[0]?.versionNumber) return 'latest';
     return 'version';
+  };
+
+  const latestValidationByReportId = useMemo(() => {
+    const byReport = new Map();
+    const sorted = [...validations].sort((a, b) =>
+      new Date(b.validationDate || b.createdAt || 0) - new Date(a.validationDate || a.createdAt || 0)
+    );
+    sorted.forEach((validation) => {
+      const reportId = validation?.reportVersionId?._id || validation?.reportVersionId;
+      if (!reportId) return;
+      const key = String(reportId);
+      if (!byReport.has(key)) {
+        byReport.set(key, validation);
+      }
+    });
+    return byReport;
+  }, [validations]);
+
+  /** Student-facing copy + colors for report validation, now includes comment for validated reports */
+  const getReportValidationDisplay = (reportVersion) => {
+    const latestValidation = latestValidationByReportId.get(String(reportVersion._id));
+    if (!latestValidation) {
+      return {
+        variant: 'standby',
+        label: 'Pending validation',
+        badgeClassName: 'ring-2 ring-amber-200 shadow-sm border border-amber-100/80',
+        icon: <Hourglass className="h-3.5 w-3.5 text-amber-700 shrink-0" />,
+        feedback: null,
+      };
+    }
+    const comment = typeof latestValidation.comment === 'string' ? latestValidation.comment.trim() : '';
+    if (latestValidation.status) {
+      return {
+        variant: 'validated',
+        label: 'Validated',
+        badgeClassName: 'ring-2 ring-green-200 shadow-sm border border-green-100/80',
+        icon: <CheckCircle2 className="h-3.5 w-3.5 text-green-700 shrink-0" />,
+        feedback: comment || null, // include comment if exists
+      };
+    }
+    return {
+      variant: 'invalidated',
+      label: 'Invalidated',
+      badgeClassName: 'ring-2 ring-red-200 shadow-sm border border-red-100/80',
+      icon: <AlertTriangle className="h-3.5 w-3.5 text-red-700 shrink-0" />,
+      feedback: comment || null,
+    };
   };
 
   return (
@@ -270,7 +371,7 @@ const ReportVersionPage = () => {
                   required
                 />
                 <p className="text-xs text-gray-500 mt-1">
-                  This will replace the current file. The version number will stay the same.
+                  This will replace the current file. The version number and metadata will stay the same.
                 </p>
               </div>
               <div className="text-sm text-gray-500 pt-2">
@@ -426,6 +527,7 @@ const ReportVersionPage = () => {
                   setShowUpload(false);
                   refreshReportVersions();
                   showNotification('Report uploaded successfully!', 'success');
+                  notifySupervisors('REPORT_UPLOADED', 'uploaded a new report', 'version');
                 }}
                 onError={showNotification}
               />
@@ -512,7 +614,9 @@ const ReportVersionPage = () => {
               </div>
             </Card>
           ) : (
-            filteredReports.map((reportVersion, index) => (
+            filteredReports.map((reportVersion, index) => {
+              const validationDisplay = getReportValidationDisplay(reportVersion);
+              return (
               <Card 
                 key={reportVersion._id} 
                 variant="default" 
@@ -522,22 +626,22 @@ const ReportVersionPage = () => {
                 <div className={`absolute left-0 top-0 bottom-0 w-1 ${index === 0 ? 'bg-gradient-to-b from-primary-500 to-primary-600' : 'bg-gray-200'}`} />
                 <Card.Body padding="lg">
                   <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+                    {/* Left side - report details */}
                     <div className="flex-1 min-w-0">
-                      <div className="flex flex-wrap items-center gap-2 mb-3">
-                        <Badge 
-                          variant={getVersionBadgeVariant(reportVersion.versionNumber)}
-                          label={`Version ${reportVersion.versionNumber}`}
-                          size="md"
-                        />
-                        {reportVersion.isValidated && (
-                          <Badge variant="validated" size="sm" icon={<FileCheck className="h-3 w-3" />} />
-                        )}
-                        {index === 0 && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 text-amber-700 text-xs font-medium rounded-full">
-                            <Sparkles className="h-3 w-3" />
-                            Latest
-                          </span>
-                        )}
+                      <div className="flex flex-col gap-2 mb-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge 
+                            variant={getVersionBadgeVariant(reportVersion.versionNumber)}
+                            label={`Version ${reportVersion.versionNumber}`}
+                            size="md"
+                          />
+                          {index === 0 && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 text-amber-700 text-xs font-medium rounded-full">
+                              <Sparkles className="h-3 w-3" />
+                              Latest
+                            </span>
+                          )}
+                        </div>
                       </div>
                       
                       <h3 className="font-semibold text-gray-900 text-lg lg:text-xl mb-2 group-hover:text-primary-700 transition-colors">
@@ -565,56 +669,86 @@ const ReportVersionPage = () => {
                           <span>{reportVersion.downloadCount || 0} download{reportVersion.downloadCount !== 1 ? 's' : ''}</span>
                         </div>
                       </div>
+
+                      {/* Feedback (comment) with conditional styling */}
+                      {validationDisplay.feedback && (
+                        <div className={`rounded-lg border px-3 py-2 text-sm max-w-2xl mt-3 ${
+                          validationDisplay.variant === 'validated'
+                            ? 'border-green-200 bg-green-50 text-green-900'
+                            : 'border-red-200 bg-red-50 text-red-900'
+                        }`}>
+                          <span className={`font-semibold ${
+                            validationDisplay.variant === 'validated' ? 'text-green-800' : 'text-red-800'
+                          }`}>
+                            Supervisor note · 
+                          </span>
+                          {validationDisplay.feedback}
+                        </div>
+                      )}
                     </div>
                     
-                    <div className="flex gap-2 lg:gap-1 flex-wrap">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        iconLeft={<Download className="h-4 w-4" />}
-                        onClick={() => handleDownload(reportVersion._id, `${reportVersion.fileName}_v${reportVersion.versionNumber}.pdf`)}
-                        className="hover:bg-primary-50 hover:text-primary-600"
-                      >
-                        <span className="hidden sm:inline">Download</span>
-                      </Button>
-                      {canEdit && (
+                    {/* Right side - action buttons + validation badge */}
+                    <div className="flex flex-col items-end gap-3">
+                      {/* Validation badge placed on the right */}
+                      <Badge
+                        variant={validationDisplay.variant}
+                        label={validationDisplay.label}
+                        size="md"
+                        icon={validationDisplay.icon}
+                        className={validationDisplay.badgeClassName}
+                      />
+                      
+                      {/* Action buttons */}
+                      <div className="flex gap-2 lg:gap-1 flex-wrap">
                         <Button
                           variant="ghost"
                           size="sm"
-                          iconLeft={<Edit className="h-4 w-4" />}
-                          onClick={() => handleEdit(reportVersion)}
-                          className="hover:bg-amber-50 hover:text-amber-600"
+                          iconLeft={<Download className="h-4 w-4" />}
+                          onClick={() => handleDownload(reportVersion._id, `${reportVersion.fileName}_v${reportVersion.versionNumber}.pdf`)}
+                          className="hover:bg-primary-50 hover:text-primary-600"
                         >
-                          <span className="hidden sm:inline">Edit</span>
+                          <span className="hidden sm:inline">Download</span>
                         </Button>
-                      )}
-                      {canEdit && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          iconLeft={<RefreshCw className="h-4 w-4" />}
-                          onClick={() => handleReplace(reportVersion)}
-                          className="hover:bg-blue-50 hover:text-blue-600"
-                        >
-                          <span className="hidden sm:inline">Replace File</span>
-                        </Button>
-                      )}
-                      {canDelete && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          iconLeft={<Trash2 className="h-4 w-4" />}
-                          onClick={() => handleDeleteClick(reportVersion)}
-                          className="hover:bg-red-50 hover:text-red-600"
-                        >
-                          <span className="hidden sm:inline">Delete</span>
-                        </Button>
-                      )}
+                        {canEdit && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            iconLeft={<Edit className="h-4 w-4" />}
+                            onClick={() => handleEdit(reportVersion)}
+                            className="hover:bg-amber-50 hover:text-amber-600"
+                          >
+                            <span className="hidden sm:inline">Edit</span>
+                          </Button>
+                        )}
+                        {canEdit && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            iconLeft={<RefreshCw className="h-4 w-4" />}
+                            onClick={() => handleReplace(reportVersion)}
+                            className="hover:bg-blue-50 hover:text-blue-600"
+                          >
+                            <span className="hidden sm:inline">Replace File</span>
+                          </Button>
+                        )}
+                        {canDelete && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            iconLeft={<Trash2 className="h-4 w-4" />}
+                            onClick={() => handleDeleteClick(reportVersion)}
+                            className="hover:bg-red-50 hover:text-red-600"
+                          >
+                            <span className="hidden sm:inline">Delete</span>
+                          </Button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </Card.Body>
               </Card>
-            ))
+              );
+            })
           )}
         </div>
       )}
@@ -665,7 +799,6 @@ const EditReportForm = ({ report, onUpdate, onError }) => {
         value={fileName}
         onChange={(e) => setFileName(e.target.value)}
         placeholder="custom-filename"
-        hint="This changes how the file appears when downloaded"
       />
       
       <div className="pt-4 border-t border-gray-100">
