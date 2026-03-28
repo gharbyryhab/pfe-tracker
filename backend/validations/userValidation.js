@@ -26,3 +26,9 @@ export const getAllUsersSchema = Joi.object({
   role: Joi.string().valid("student", "academic_supervisor", "company_supervisor").optional(),
   search: Joi.string().trim().max(100).optional()
 });
+
+/** Self-service profile update (name + email only; role is not allowed). */
+export const updateProfileSchema = Joi.object({
+  name: Joi.string().trim().min(3).max(100).required(),
+  email: Joi.string().trim().lowercase().email().required(),
+});

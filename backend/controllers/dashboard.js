@@ -19,14 +19,24 @@ async function buildJournalEvents(projectIds, month, year) {
   );
 
   let dateFilter = {};
-  if (month && year) {
-    const m = parseInt(month, 10);
-    const y = parseInt(year, 10);
-    if (!isNaN(m) && !isNaN(y) && m >= 1 && m <= 12) {
-      const start = new Date(y, m - 1, 1);
-      const end = new Date(y, m, 0, 23, 59, 59, 999);
-      dateFilter = { $gte: start, $lte: end };
-    }
+  const mRaw = month != null && month !== "" ? parseInt(month, 10) : NaN;
+  const yRaw = year != null && year !== "" ? parseInt(year, 10) : NaN;
+  const hasMonth = !Number.isNaN(mRaw) && mRaw >= 1 && mRaw <= 12;
+  const hasYear = !Number.isNaN(yRaw);
+
+  if (hasMonth && hasYear) {
+    const start = new Date(yRaw, mRaw - 1, 1);
+    const end = new Date(yRaw, mRaw, 0, 23, 59, 59, 999);
+    dateFilter = { $gte: start, $lte: end };
+  } else if (hasMonth && !hasYear) {
+    const yy = new Date().getFullYear();
+    const start = new Date(yy, mRaw - 1, 1);
+    const end = new Date(yy, mRaw, 0, 23, 59, 59, 999);
+    dateFilter = { $gte: start, $lte: end };
+  } else if (!hasMonth && hasYear) {
+    const start = new Date(yRaw, 0, 1);
+    const end = new Date(yRaw + 1, 0, 0, 23, 59, 59, 999);
+    dateFilter = { $gte: start, $lte: end };
   }
 
   const sprints = await Sprint.find({ projectId: { $in: pids } })
@@ -150,19 +160,19 @@ export const getProjects = async (req, res, next) => {
 
     if (role === "student") {
       projects = await Project.find({ studentId: userId })
-        .populate("studentId", "name email")
+        .populate("studentId", "name email profilePhoto")
         .populate("academicSupervisorId", "name email")
         .populate("companySupervisorId", "name email")
         .lean();
     } else if (role === "academic_supervisor") {
       projects = await Project.find({ academicSupervisorId: userId })
-        .populate("studentId", "name email")
+        .populate("studentId", "name email profilePhoto")
         .populate("academicSupervisorId", "name email")
         .populate("companySupervisorId", "name email")
         .lean();
     } else if (role === "company_supervisor") {
       projects = await Project.find({ companySupervisorId: userId })
-        .populate("studentId", "name email")
+        .populate("studentId", "name email profilePhoto")
         .populate("academicSupervisorId", "name email")
         .populate("companySupervisorId", "name email")
         .lean();
@@ -176,7 +186,7 @@ export const getProjects = async (req, res, next) => {
 
 /**
  * Journal chronologique : 4 types d'événements (meeting, report, status_change, validation)
- * Filtré par mois, trié par date croissante (le plus ancien en premier).
+ * Filtré par période : mois+année, mois seul (année courante), ou année seule ; tri date croissante.
  * Étudiant : son projet | Superviseur : tous les projets de ses étudiants
  * GET /journal?month=&year=&projectId= (projectId optionnel)
  */
@@ -299,7 +309,7 @@ export const getOverview = async (req, res, next) => {
         _id: projectId,
         studentId: userId,
       })
-        .populate("studentId", "name email")
+        .populate("studentId", "name email profilePhoto")
         .lean();
       if (!project) {
         return res.status(403).json({ message: "Accès refusé à ce projet" });
@@ -312,16 +322,16 @@ export const getOverview = async (req, res, next) => {
           { companySupervisorId: userId },
         ],
       })
-        .populate("studentId", "name email")
+        .populate("studentId", "name email profilePhoto")
         .lean();
       if (!project) {
         return res.status(403).json({ message: "Accès refusé à ce projet" });
       }
     }
 
-    const pid = new mongoose.Types.ObjectId(projectId);
+    const pid = new mongoose.Types.ObjectId(String(projectId));
 
-    // 1) Sprints
+    // 1) Sprints (ObjectId cast so projectId matches stored Sprint.projectId)
     const sprints = await Sprint.find({ projectId: pid })
       .select("_id name startDate endDate")
       .sort({ startDate: 1 })
@@ -339,6 +349,17 @@ export const getOverview = async (req, res, next) => {
     const tasks = await Task.find({ userStory: { $in: userStoryIds } })
       .select("_id title status userStory assignedTo")
       .lean();
+
+    console.log("[getOverview] tasks before STANDBY filter", {
+      projectId: String(pid),
+      sprintCount: sprints.length,
+      userStoryCount: userStories.length,
+      taskCount: tasks.length,
+      byStatus: tasks.reduce((acc, t) => {
+        acc[t.status] = (acc[t.status] || 0) + 1;
+        return acc;
+      }, {}),
+    });
 
     const taskIds = tasks.map((t) => t._id);
 
@@ -461,6 +482,22 @@ export const getOverview = async (req, res, next) => {
       .select("_id date subject agenda meetingSummary")
       .lean();
 
+    const latestReports = await ReportVersion.find({ projectId: pid })
+      .sort({ submissionDate: -1 })
+      .limit(5)
+      .select("_id title versionNumber submissionDate fileName isValidated")
+      .lean();
+
+    const nextMeetingDocs = await Meeting.find({
+      projectId: pid,
+      date: { $gte: new Date() },
+    })
+      .sort({ date: 1 })
+      .limit(1)
+      .select("_id date subject agenda")
+      .lean();
+    const nextMeeting = nextMeetingDocs[0] ?? null;
+
     res.status(200).json({
       project: {
         _id: project._id,
@@ -476,6 +513,8 @@ export const getOverview = async (req, res, next) => {
       blockedTasks,
       pendingValidations,
       lastMeetings,
+      latestReports,
+      nextMeeting,
     });
   } catch (e) {
     next(e);

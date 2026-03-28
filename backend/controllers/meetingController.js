@@ -28,6 +28,15 @@ export const createMeeting = async (req, res, next) => {
     const projectId = existingProject._id;
 
     // ─────────────────────────────────────────────
+    // NOUVELLE VÉRIFICATION : sprintId ne peut pas être seul
+    // ─────────────────────────────────────────────
+    if (sprintId && !userStoryId && !taskId) {
+      throw new ValidationError(
+        "sprintId cannot be provided without userStoryId or taskId"
+      );
+    }
+
+    // ─────────────────────────────────────────────
     // Cas : Meeting liée à une Task
     // → vérifier sprint → project, US → sprint, task → US
     // ─────────────────────────────────────────────
@@ -210,7 +219,8 @@ export const getMeetingById = async (req, res, next) => {
       .populate('reportVersionId', 'title versionNumber isValidated')
       .populate('projectId', 'title')
       .populate('createdBy', 'name email')
-      .populate('academicSupervisorId', 'name email');
+      .populate('academicSupervisorId', 'name email')
+      .populate('sprintId', 'name');
 
     console.log("auth:", req.auth);
     console.log("meeting supervisorId:", meeting.academicSupervisorId._id.toString());
@@ -255,6 +265,7 @@ export const getMeetingsByProject = async (req, res, next) => {
       .populate('reportVersionId', 'title versionNumber isValidated')
       .populate('createdBy', 'name')
       .populate('academicSupervisorId', 'name')
+      .populate('sprintId', 'name')
       .sort({ date: -1 });
 
     res.json({ model: meetings });
@@ -275,8 +286,9 @@ export const getMyMeetings = async (req, res, next) => {
       .populate('taskId', 'title status isValidated')
       .populate('userStoryId', 'title')
       .populate('reportVersionId', 'title versionNumber isValidated')
-      .populate('createdBy', 'name')
-      .populate('academicSupervisorId', 'name')
+      .populate('createdBy', 'name email')
+      .populate('academicSupervisorId', 'name email')
+      .populate('sprintId', 'name')
       .sort({ date: -1 });
 
     res.json({ model: meetings });
@@ -527,5 +539,113 @@ export const deleteMeeting = async (req, res, next) => {
     res.json({ message: "Réunion supprimée avec succès" });
   } catch (e) {
     next(e);
+  }
+};
+
+
+// Added By Ghaya - Get sprints of student without projetID
+export const getMySprints = async (req, res, next) => {
+  try {
+    const existingProject = await Project.findOne({ studentId: req.auth.userId });
+    if (!existingProject) {
+      throw new NotFoundError("Student doesnt have a project");
+    }
+    
+    // Récupérer tous les sprints du projet (seulement id et name)
+    const sprints = await Sprint.find({ projectId: existingProject._id })
+      .select("_id name")
+      .lean();
+    
+    if (!sprints.length) {
+      return res.json({ 
+        projectId: existingProject._id,
+        projectTitle: existingProject.title,
+        sprints: [] 
+      });
+    }
+    
+    // Récupérer tous les user stories des sprints (seulement id et title)
+    const sprintIds = sprints.map(s => s._id);
+    const allUserStories = await UserStory.find({ sprintId: { $in: sprintIds } })
+      .select("_id title sprintId")
+      .lean();
+    
+    // Récupérer tous les tasks des user stories (seulement id et title)
+    const userStoryIds = allUserStories.map(us => us._id);
+    const allTasks = await Task.find({ userStory: { $in: userStoryIds } })
+      .select("_id title userStory")
+      .lean();
+    
+    // Grouper les user stories par sprint
+    const userStoriesBySprint = {};
+    allUserStories.forEach(us => {
+      const sprintId = us.sprintId.toString();
+      if (!userStoriesBySprint[sprintId]) {
+        userStoriesBySprint[sprintId] = [];
+      }
+      userStoriesBySprint[sprintId].push(us);
+    });
+    
+    // Grouper les tasks par user story
+    const tasksByUserStory = {};
+    allTasks.forEach(task => {
+      const userStoryId = task.userStory.toString();
+      if (!tasksByUserStory[userStoryId]) {
+        tasksByUserStory[userStoryId] = [];
+      }
+      tasksByUserStory[userStoryId].push({ _id: task._id, title: task.title });
+    });
+    
+    // Construire la réponse
+    const sprintsWithDetails = sprints.map(sprint => {
+      const userStories = (userStoriesBySprint[sprint._id.toString()] || []).map(us => ({
+        _id: us._id,
+        title: us.title,
+        tasks: tasksByUserStory[us._id.toString()] || []
+      }));
+      
+      return {
+        _id: sprint._id,
+        name: sprint.name,
+        userStories
+      };
+    });
+    
+    res.json({ 
+      projectId: existingProject._id,
+      projectTitle: existingProject.title,
+      sprints: sprintsWithDetails 
+    });
+  } catch (e) {
+    next(e);
+  }
+};
+
+
+// Added By Ghaya - Get report versions of student without projetID
+export const getMyReportVersions = async (req, res, next) => {
+  try {
+    // Récupérer le projet de l'étudiant connecté
+    const existingProject = await Project.findOne({ studentId: req.auth.userId });
+    if (!existingProject) {
+      throw new NotFoundError("Student doesn't have a project");
+    }
+
+    // Récupérer tous les rapports du projet
+    const reportVersions = await ReportVersion.find({ projectId: existingProject._id })
+      .populate("projectId", "title description")
+      .sort({ versionNumber: -1 });
+
+    res.status(200).json({
+      status: "success",
+      data: {
+        projectId: existingProject._id,
+        projectTitle: existingProject.title,
+        reports: reportVersions,
+        count: reportVersions.length
+      }
+    });
+  } catch (error) {
+    next(error);
   }
 };

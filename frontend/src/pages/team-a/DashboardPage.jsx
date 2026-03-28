@@ -1,139 +1,165 @@
-// pages/team-a/DashboardPage.jsx
-import { useNavigate } from "react-router-dom";
-import { useAuthStore } from "../../store/authStore";
+import { useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import AppLayout from "../../components/shared/AppLayout";
-import Card from "../../components/shared/Card";
-import { FolderOpen, Zap, Calendar, ClipboardList, BarChart2, CheckCircle } from "lucide-react";
-import { useState, useEffect } from "react";
-import { projectApi } from "../../api/projects";
+import { useAuthStore } from "../../store/authStore";
+import { useDashboardStore } from "../../store/dashboardStore";
+import ProjectList from "../../components/team-a/dashboard/ProjectList";
+import HeroProgressCard from "../../components/team-a/dashboard/HeroProgressCard";
+import SprintProgressCard from "../../components/team-a/dashboard/SprintProgressCard";
+import StatCards from "../../components/team-a/dashboard/StatCards";
+import RecentActivity from "../../components/team-a/dashboard/RecentActivity";
+import UpcomingMeetings from "../../components/team-a/dashboard/UpcomingMeetings";
+import ReportStatus from "../../components/team-a/dashboard/ReportStatus";
+import BlockedTasks from "../../components/team-a/dashboard/BlockedTasks";
+import PendingValidations from "../../components/team-a/dashboard/PendingValidations";
 
-const dashboardItems = [
-  {
-    path: "/projects",
-    label: "Projects",
-    description: "Manage your projects",
-    icon: <FolderOpen className="h-5 w-5 text-primary-600" />,
-  },
-  {
-    path: "/sprints",
-    label: "Sprints",
-    description: "Access via a project",
-    icon: <Zap className="h-5 w-5 text-primary-600" />,
-  },
-  {
-    path: "/meetings",
-    label: "Meetings",
-    description: "Follow-up meetings",
-    icon: <Calendar className="h-5 w-5 text-primary-600" />,
-  },
-  {
-    path: "/tasks",
-    label: "Tasks",
-    description: "Manage your tasks",
-    icon: <ClipboardList className="h-5 w-5 text-primary-600" />,
-  },
-  {
-    label: "Reports",
-    description: "Report versions",
-    icon: <BarChart2 className="h-5 w-5 text-primary-600" />,
-    isReports: true,
-  },
-  {
-    path: "/validations",
-    label: "Validations",
-    description: "Supervisor validations",
-    icon: <CheckCircle className="h-5 w-5 text-primary-600" />,
-  },
-];
+function DashboardView({ selectedProject, overview, journal }) {
+  const o = overview ?? {};
+  const projectTitle =
+    selectedProject?.title ?? o?.project?.title ?? "—";
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <div className="mx-auto max-w-7xl px-6 py-8">
+        <header className="mb-6 flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
+            <p className="text-sm text-gray-500">{projectTitle}</p>
+          </div>
+          <Link
+            to="/timeline"
+            className="mt-2 text-sm font-medium text-primary-600 hover:text-primary-700 sm:mt-0"
+          >
+            View Timeline →
+          </Link>
+        </header>
+
+        <div className="mb-5 grid grid-cols-4 gap-5 items-stretch">
+          <div className="col-span-1 h-full min-h-0">
+            <HeroProgressCard projectProgress={o.projectProgress ?? 0} />
+          </div>
+          <div className="col-span-2 h-full min-h-0">
+            <SprintProgressCard hierarchy={o.hierarchy} />
+          </div>
+          <div className="col-span-1 h-full min-h-0">
+            <UpcomingMeetings lastMeetings={o.lastMeetings} />
+          </div>
+        </div>
+
+        <div className="mb-5 grid grid-cols-3 gap-5 items-stretch">
+          <StatCards overview={o} />
+        </div>
+
+        <div className="mb-5 grid grid-cols-4 gap-5 items-stretch">
+          <div className="col-span-3 h-full min-h-0">
+            <RecentActivity journal={journal} />
+          </div>
+          <div className="col-span-1 h-full min-h-0">
+            <ReportStatus latestReports={o.latestReports ?? []} />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-5 items-stretch">
+          <div className="h-full min-h-0">
+            <BlockedTasks blockedTasks={o.blockedTasks} />
+          </div>
+          <div className="h-full min-h-0">
+            <PendingValidations pendingValidations={o.pendingValidations} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function DashboardPage() {
-  const { user, token } = useAuthStore();
   const navigate = useNavigate();
-  const [projectId, setProjectId] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const user = useAuthStore((s) => s.user);
+  const role = user?.role;
+  const projects = useDashboardStore((s) => s.projects);
+  const selectedProject = useDashboardStore((s) => s.selectedProject);
+  const overview = useDashboardStore((s) => s.overview);
+  const journal = useDashboardStore((s) => s.journal);
+  const loading = useDashboardStore((s) => s.loading);
+  const error = useDashboardStore((s) => s.error);
+  const loadDashboard = useDashboardStore((s) => s.loadDashboard);
+  const selectProject = useDashboardStore((s) => s.selectProject);
 
-  const isStudent = user?.role === 'student';
-  const isAcademicSupervisor = user?.role === 'academic_supervisor';
-  const isCompanySupervisor = user?.role === 'company_supervisor';
-  const isSupervisor = isAcademicSupervisor || isCompanySupervisor;
+  const isStudent = role === "student";
+  const isSupervisor =
+    role === "academic_supervisor" || role === "company_supervisor";
+
+  // Récupérer l'ID du projet étudiant pour la redirection Reports
+  const projectId = selectedProject?._id;
 
   useEffect(() => {
-    const fetchProject = async () => {
-      if (!token || !isStudent) {
-        setLoading(false);
-        return;
-      }
+    loadDashboard();
+  }, [loadDashboard]);
 
-      try {
-        const projects = await projectApi.getAll(token);
-        const studentProject = projects.find(p => p.studentId === (user?._id || user?.id));
-        if (studentProject) {
-          setProjectId(studentProject._id);
-        }
-      } catch (error) {
-        console.error("Failed to load projects:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchProject();
-  }, [token, isStudent, user]);
-
-  const handleCardClick = (item) => {
-    if (item.isReports) {
-      if (isStudent) {
-        if (projectId) {
-          navigate(`/projects/${projectId}/report-versions`);
-        } else {
-          alert("No project found. Please create a project first.");
-        }
-      } else if (isSupervisor) {
-        navigate(`/supervised-projects`);
-      } else {
-        alert("Access denied. You don't have permission to view reports.");
-      }
-    } else if (item.path) {
-      navigate(item.path);
+  // Redirection vers Reports (si nécessaire via un bouton)
+  // Note: Si vous avez un bouton Reports dans le dashboard, vous devrez l'ajouter
+  const handleReportsClick = () => {
+    if (isStudent && projectId) {
+      navigate(`/projects/${projectId}/reports`);
+    } else if (isSupervisor) {
+      navigate(`/supervisor/projects`);
+    } else {
+      alert("Access denied. You don't have permission to view reports.");
     }
   };
 
-  const getRoleLabel = () => {
-    if (isStudent) return "Student";
-    if (isAcademicSupervisor) return "Academic Supervisor";
-    if (isCompanySupervisor) return "Company Supervisor";
-    return user?.role;
-  };
-
   return (
-    <AppLayout title="PFE Project Management Platform">
-      <div className="mb-8">
-        <h2 className="text-2xl font-bold text-gray-800 mb-1">
-          Hello, {user?.name} 👋
-        </h2>
-        <p className="text-sm text-gray-400">
-          Welcome to your dashboard • {getRoleLabel()}
-        </p>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {dashboardItems.map((item) => (
-          <Card
-            key={item.label}
-            variant="interactive"
-            onClick={() => handleCardClick(item)}
-          >
-            <Card.Header>
-              <div>
-                <div className="w-10 h-10 bg-primary-50 rounded-xl flex items-center justify-center mb-3">
-                  {item.icon}
-                </div>
-                <Card.Title>{item.label}</Card.Title>
-                <Card.Subtitle>{item.description}</Card.Subtitle>
-              </div>
-            </Card.Header>
-          </Card>
-        ))}
-      </div>
+    <AppLayout title="Dashboard">
+      {loading ? (
+        <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-gray-50 px-6 py-16">
+          <div
+            className="h-10 w-10 animate-spin rounded-full border-2 border-gray-200 border-t-primary-600"
+            aria-hidden
+          />
+          <p className="text-sm text-gray-600">Loading dashboard…</p>
+        </div>
+      ) : error ? (
+        <div className="flex min-h-screen flex-col items-center justify-center bg-gray-50 px-6 py-16">
+          <p className="max-w-md text-center text-sm text-red-600">{error}</p>
+        </div>
+      ) : isStudent ? (
+        <DashboardView
+          selectedProject={selectedProject}
+          overview={overview}
+          journal={journal}
+        />
+      ) : isSupervisor ? (
+        !selectedProject ? (
+          <div className="min-h-screen bg-gray-50">
+            <div className="mx-auto max-w-7xl px-6 py-8">
+              <ProjectList projects={projects} onSelect={selectProject} />
+            </div>
+          </div>
+        ) : (
+          <div className="min-h-screen bg-gray-50">
+            <div className="mx-auto max-w-7xl px-6 pt-8">
+              <button
+                type="button"
+                onClick={() => selectProject(null)}
+                className="text-sm font-medium text-primary-600 transition-colors hover:text-primary-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
+              >
+                ← All projects
+              </button>
+            </div>
+            <DashboardView
+              selectedProject={selectedProject}
+              overview={overview}
+              journal={journal}
+            />
+          </div>
+        )
+      ) : (
+        <DashboardView
+          selectedProject={selectedProject}
+          overview={overview}
+          journal={journal}
+        />
+      )}
     </AppLayout>
   );
 }

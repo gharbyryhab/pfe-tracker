@@ -1,5 +1,5 @@
 // components/shared/Sidebar.jsx
-import { useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuthStore } from "../../store/authStore";
 import { useSidebarStore } from "../../store/sidebarStore";
 import { BASE_SERVER_URL } from "../../constants";
@@ -25,7 +25,6 @@ export default function Sidebar() {
   const [projectId, setProjectId] = useState(null);
   const [loadingProject, setLoadingProject] = useState(true);
 
-  // Log du rôle de l'utilisateur
   console.log('Sidebar - User role:', user?.role);
   console.log('Sidebar - User ID:', (user?._id || user?.id));
 
@@ -75,7 +74,7 @@ export default function Sidebar() {
 
     // Reports link based on role
     if (isStudent && projectId) {
-      const reportPath = `/projects/${projectId}/report-versions`;
+      const reportPath = `/projects/${projectId}/reports`;
       console.log('Sidebar - Adding student reports link:', reportPath);
       links.push({
         label: "Reports",
@@ -83,7 +82,7 @@ export default function Sidebar() {
         icon: <BarChart2 className="h-5 w-5" />
       });
     } else if (isSupervisor) {
-      const reportPath = `/supervised-projects`;
+      const reportPath = `/supervisor/projects`;
       console.log('Sidebar - Adding supervisor reports link:', reportPath);
       links.push({
         label: "Reports",
@@ -122,10 +121,18 @@ export default function Sidebar() {
         ${isOpen ? "w-56" : "w-16"}`}
       style={{ backgroundColor: "#3730A3" }}
     >
-      <div className={`flex items-center gap-3 px-4 py-5 border-b border-primary-700
-        ${!isOpen && "justify-center"}`}>
-        <div className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0"
-          style={{ backgroundColor: "#4F46E5" }}>
+      {/* Logo — links to dashboard */}
+      <Link
+        to="/dashboard"
+        className={`flex items-center gap-3 px-4 py-5 border-b border-primary-700 no-underline
+          hover:bg-white/5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/40
+          ${!isOpen && "justify-center"}`}
+        aria-label="PFE Tracker — Dashboard"
+      >
+        <div
+          className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0"
+          style={{ backgroundColor: "#4F46E5" }}
+        >
           <ClipboardList className="h-5 w-5 text-white" />
         </div>
         {isOpen && (
@@ -133,7 +140,7 @@ export default function Sidebar() {
             PFE Tracker
           </span>
         )}
-      </div>
+      </Link>
 
       <nav className="flex-1 px-2 py-3 space-y-0.5 overflow-y-auto">
         {navLinks.map((link) => {

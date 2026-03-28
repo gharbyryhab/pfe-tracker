@@ -111,7 +111,10 @@ export const findAllProjects = async (req, res, next) => {
       filter = { companySupervisorId: userId };
     }
 
-    const models = await Project.find(filter);
+    const models = await Project.find(filter)
+      .populate("studentId", "name email")
+      .populate("academicSupervisorId", "name email")
+      .populate("companySupervisorId", "name email");
     res.status(200).json({ models });
   } catch (e) {
     next(e);
@@ -129,7 +132,10 @@ const hasProjectAccess = (model, userId) => {
 
 export const findProjectById = async (req, res, next) => {
   try {
-    const model = await Project.findById(req.params.projectId);
+    const model = await Project.findById(req.params.projectId)
+      .populate("studentId", "name email")
+      .populate("academicSupervisorId", "name email")
+      .populate("companySupervisorId", "name email");
     if (!model) throw new NotFoundError("Project");
     if (!hasProjectAccess(model, req.auth.userId)) {
       throw new ForbiddenError("Access denied");

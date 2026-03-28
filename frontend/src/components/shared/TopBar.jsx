@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 
 export default function TopBar({ title }) {
-  const { user, token, logout, updatePhoto } = useAuthStore();
+  const { user, logout } = useAuthStore();
   const { toggle } = useSidebarStore();
   const navigate = useNavigate();
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -45,20 +45,6 @@ export default function TopBar({ title }) {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
-
-  const handleFileChange = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    setLoading(true);
-    try {
-      const data = await uploadProfilePhotoApi(token, file);
-      updatePhoto(data.profilePhoto);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const photoUrl = user?.profilePhoto ? `${BASE_SERVER_URL}/${user.profilePhoto}` : null;
   const initial = user?.name?.[0]?.toUpperCase() || "?";
@@ -179,15 +165,18 @@ export default function TopBar({ title }) {
           {dropdownOpen && (
             <div className="absolute right-0 mt-2 w-52 bg-white rounded-2xl shadow-xl py-2 z-50 border border-gray-100">
 
-              {/* Profile */}
+              {/* Profile → same page as Settings */}
               <button
-                onClick={() => { inputRef.current.click(); setDropdownOpen(false); }}
+                onClick={() => {
+                  navigate("/settings");
+                  setDropdownOpen(false);
+                }}
                 className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-primary-50 hover:text-primary-600 transition"
               >
                 <div className="w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center">
                   <User className="h-4 w-4 text-primary-600" />
                 </div>
-                <span className="font-medium">{loading ? "Upload..." : "Profile"}</span>
+                <span className="font-medium">Profile</span>
               </button>
 
               {/* Settings */}
@@ -216,14 +205,6 @@ export default function TopBar({ title }) {
             </div>
           )}
         </div>
-
-        <input
-          ref={inputRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          className="hidden"
-          onChange={handleFileChange}
-        />
       </div>
     </header>
   );
