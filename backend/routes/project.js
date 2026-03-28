@@ -1,7 +1,12 @@
 import express from "express";
 import * as projectController from "../controllers/project.js";
 import { validate } from "../middlewares/validate.js";
-import { loggedMiddleware, isStudent } from "../middlewares/auth.js";
+import {
+  loggedMiddleware,
+  isStudent,
+  isAcademicSupervisor,
+  isCompanySupervisor,
+} from "../middlewares/auth.js";
 import {
   createProjectSchema,
   updateProjectSchema,
@@ -81,7 +86,7 @@ router.post(
   loggedMiddleware,
   isStudent,
   validate({ body: createProjectSchema }),
-  projectController.createProject
+  projectController.createProject,
 );
 
 /**
@@ -98,7 +103,7 @@ router.put(
   loggedMiddleware,
   isStudent,
   validate({ params: idParamSchema, body: updateProjectSchema }),
-  projectController.updateProject
+  projectController.updateProject,
 );
 
 /**
@@ -126,7 +131,7 @@ router.get(
   loggedMiddleware,
   isStudent,
   validate({ params: idParamSchema }),
-  projectController.findProjectById
+  projectController.findProjectById,
 );
 
 /**
@@ -143,5 +148,26 @@ router.delete(
   loggedMiddleware,
   isStudent,
   validate({ params: idParamSchema }),
-  projectController.deleteProject
+  projectController.deleteProject,
+);
+
+router.get(
+  "/supervisor/academic/projects",
+  loggedMiddleware,
+  isAcademicSupervisor,
+  projectController.getAcademicSupervisorStudentsProjects,
+);
+
+router.get(
+  "/supervisor/company/projects",
+  loggedMiddleware,
+  isCompanySupervisor,
+  projectController.getCompanySupervisorStudentsProjects,
+);
+
+router.get(
+  "/:projectId/tracking",
+  loggedMiddleware,
+  validate({ params: idParamSchema }),
+  projectController.getProjectTracking,
 );

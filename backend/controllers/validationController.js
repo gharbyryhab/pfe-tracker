@@ -7,18 +7,27 @@ import {NotFoundError, ValidationError,} from "../middlewares/errorHandler.js";
 
 export const validateEntity = async (req, res, next) => {
   try {
-    const { isValid, comment, taskId, reportVersionId, studentId, meetingId } = req.body;
+    const { 
+      isValid, 
+      comment, 
+      taskId, 
+      reportVersionId, 
+      userStoryId,
+      studentId, 
+      meetingId 
+    } = req.body;
+
     const academicSupervisorId = req.auth.userId;
 
     let meeting = null;
-    
+
+    // ================= MEETING =================
     if (meetingId) {
       meeting = await Meeting.findById(meetingId);
       if (!meeting) throw new NotFoundError("Meeting");
 
-
       meeting.isContentValidated = isValid;
-      meeting.academicSupervisorId =academicSupervisorId;
+      meeting.academicSupervisorId = academicSupervisorId;
       meeting.validationDate = new Date();
       await meeting.save();
     }
@@ -26,42 +35,46 @@ export const validateEntity = async (req, res, next) => {
     let validatedEntity = null;
     let validationRecord = null;
 
+    // Ensure only one entity is provided
+    const providedIds = [taskId, reportVersionId, userStoryId].filter(Boolean);
+    if (providedIds.length !== 1) {
+      throw new ValidationError(
+        "You must provide exactly one entity to validate (task, report version, or user story)"
+      );
+    }
+
+    // ================= TASK =================
     if (taskId) {
       const task = await Task.findById(taskId);
       if (!task) throw new NotFoundError("Task");
 
-
-      // RULE 1: cannot validate if not DONE
       if (isValid && task.status !== "DONE") {
         throw new ValidationError(
-          "Impossible de valider une tâche qui n'est pas en statut DONE"
+          "Cannot validate a task that is not in DONE status"
         );
       }
 
       const oldStatus = task.status;
       let newStatus = oldStatus;
 
-      // RULE 2: if invalid → IN_PROGRESS
       if (!isValid && oldStatus === "DONE") {
-      newStatus = "IN_PROGRESS";
+        newStatus = "IN_PROGRESS";
       }
 
-      // Update task
       task.isValidated = isValid;
       task.status = newStatus;
       task.validationDate = new Date();
 
-      // Add status history entry
-    task.statusHistory.push({
+      task.statusHistory.push({
         fromStatus: oldStatus,
         toStatus: newStatus,
-      changedBy: academicSupervisorId,
-      reason: isValid 
-        ? "Validé par le superviseur academique" 
-        : "Invalidé par le superviseur academique"
-    });
-    
-    await task.save();
+        changedBy: academicSupervisorId,
+        reason: isValid
+          ? "Validated by academic supervisor"
+          : "Invalidated by academic supervisor"
+      });
+
+      await task.save();
 
       validatedEntity = task;
 
@@ -69,15 +82,16 @@ export const validateEntity = async (req, res, next) => {
         status: isValid,
         comment,
         taskId,
-        academicSupervisorId: academicSupervisorId,
+        academicSupervisorId,
         studentId,
         meetingId: meetingId || null
       });
+    }
 
-    } else if (reportVersionId) {
+    // ================= REPORT VERSION =================
+    else if (reportVersionId) {
       const reportVersion = await ReportVersion.findById(reportVersionId);
-        if (!reportVersion) throw new NotFoundError("Report Version");
-
+      if (!reportVersion) throw new NotFoundError("Report Version");
 
       reportVersion.isValidated = isValid;
       await reportVersion.save();
@@ -88,28 +102,96 @@ export const validateEntity = async (req, res, next) => {
         status: isValid,
         comment,
         reportVersionId,
-        academicSupervisorId: academicSupervisorId,
+        academicSupervisorId,
         studentId,
         meetingId: meetingId || null
       });
-    } else {
-      throw new ValidationError("Une tâche ou un rapport doit être fourni");
-
     }
 
+    // ================= USER STORY =================
+    else if (userStoryId) {
+      const userStory = await UserStory.findById(userStoryId);
+      if (!userStory) throw new NotFoundError("UserStory");
+
+      const tasks = await Task.find({ userStory: userStoryId });
+
+      if (tasks.length === 0) {
+        throw new ValidationError("No tasks found for this user story");
+      }
+
+      // RULE: all tasks must be DONE before validation
+      if (isValid) {
+        const notDoneTasks = tasks.filter(t => t.status !== "DONE");
+
+        if (notDoneTasks.length > 0) {
+          throw new ValidationError(
+            "Cannot validate a user story unless all its tasks are in DONE status"
+          );
+        }
+      }
+
+      // Update all tasks
+      for (let task of tasks) {
+        const oldStatus = task.status;
+        let newStatus = oldStatus;
+
+        if (!isValid && oldStatus === "DONE") {
+          newStatus = "IN_PROGRESS";
+        }
+
+        task.isValidated = isValid;
+        task.status = newStatus;
+        task.validationDate = new Date();
+
+        task.statusHistory.push({
+          fromStatus: oldStatus,
+          toStatus: newStatus,
+          changedBy: academicSupervisorId,
+          reason: isValid
+            ? "Validated via User Story"
+            : "Invalidated via User Story"
+        });
+
+        await task.save();
+      }
+
+      // Update user story itself
+      userStory.isValidated = isValid;
+      await userStory.save();
+
+      validatedEntity = userStory;
+
+      validationRecord = new Validation({
+        status: isValid,
+        comment,
+        userStoryId,
+        academicSupervisorId,
+        studentId,
+        meetingId: meetingId || null
+      });
+    }
+
+    // ================= SAVE VALIDATION =================
     await validationRecord.save();
 
-    const entityType = taskId ? "tâche" : "rapport";
-    const validationAction = isValid ? "validée" : "invalidée";
-    const context = meetingId ? "pendant la réunion" : "hors réunion";
-    
+    // ================= LOG =================
+    const entityType = taskId
+      ? "task"
+      : reportVersionId
+      ? "report version"
+      : "user story";
+
+    const validationAction = isValid ? "validated" : "invalidated";
+    const context = meetingId ? "during meeting" : "outside meeting";
+
     await Log.create({
       eventType: "VALIDATION",
       description: `${entityType} ${validationAction} ${context}`,
-      projectId: validatedEntity.projectId,
+      projectId: validatedEntity.projectId || null,
       userId: req.auth.userId
     });
 
+    // ================= RESPONSE =================
     res.json({
       model: {
         validation: validationRecord,
@@ -117,7 +199,7 @@ export const validateEntity = async (req, res, next) => {
         meeting: meeting ? { isContentValidated: meeting.isContentValidated } : null,
         context: meetingId ? "with_meeting" : "without_meeting"
       },
-      message: `${entityType} ${validationAction} avec succès ${context}`
+      message: `${entityType} ${validationAction} successfully ${context}`
     });
 
   } catch (e) {
@@ -132,7 +214,7 @@ export const validateTaskByCompany = async (req, res, next) => {
 
     // Validate required fields
     if (!taskId) {
-      throw new ValidationError("L'ID de la tâche est requis");
+      throw new ValidationError("The task ID is required");
     }
 
     // Find and validate the task
@@ -143,7 +225,7 @@ export const validateTaskByCompany = async (req, res, next) => {
      // RULE 1
      if (isValid && task.status !== "DONE") {
       throw new ValidationError(
-        "Impossible de valider une tâche qui n'est pas en statut DONE"
+        "Cannot validate a task that is not in DONE status"
       );
     }
 
@@ -167,8 +249,8 @@ export const validateTaskByCompany = async (req, res, next) => {
       toStatus: newStatus,
       changedBy: companySupervisorId,
       reason: isValid 
-        ? "Validé par le superviseur d'entreprise" 
-        : "Invalidé par le superviseur d'entreprise"
+        ? "Validated by the company supervisor" 
+        : "Invalidated by the company supervisor"
     });
     
     await task.save();
@@ -192,7 +274,7 @@ export const validateTaskByCompany = async (req, res, next) => {
     // Log the validation
     await Log.create({
       eventType: "VALIDATION",
-      description: `Tâche "${task.title}" ${isValid ? 'validée' : 'invalidée'} par le superviseur d'entreprise`,
+      description: `Task "${task.title}" ${isValid ? 'validated' : 'invalidated'} by the company supervisor`,
       projectId: task.projectId || null,
       userId: companySupervisorId
     });
@@ -208,7 +290,7 @@ export const validateTaskByCompany = async (req, res, next) => {
           validationDate: task.validationDate
         }
       },
-      message: `Tâche ${isValid ? 'validée' : 'invalidée'} par le superviseur d'entreprise avec succès`
+      message: `Task ${isValid ? 'validated' : 'invalidated'} by the company supervisor with success`
     });
 
   } catch (e) {
