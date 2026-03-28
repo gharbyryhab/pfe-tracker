@@ -22,6 +22,43 @@ function extractErrorMessage(data) {
   return msg;
 }
 
+/**
+ * GET /users/me — load session user (Bearer token). Same shape as login `user`.
+ */
+export async function fetchCurrentUser(token) {
+  const res = await fetch(`${BASE_URL}/users/me`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/json",
+    },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(extractErrorMessage(data) || "Session expired");
+  }
+  return data.user;
+}
+
+/**
+ * PATCH /users/me — update name and email for the current user.
+ */
+export async function updateProfileApi(token, { name, email }) {
+  const res = await fetch(`${BASE_URL}/users/me`, {
+    method: "PATCH",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify({ name, email }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(extractErrorMessage(data) || "Could not update profile");
+  }
+  return data.user;
+}
+
 export const loginApi = async (email, password) => {
   const res = await fetch(`${BASE_URL}/users/auth/login`, {
     method: "POST",
