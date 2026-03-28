@@ -9,6 +9,10 @@ const validationSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId, 
     ref: "ReportVersion" 
   },
+  userStoryId: { 
+  type: mongoose.Schema.Types.ObjectId, 
+  ref: "UserStory" 
+},
   academicSupervisorId: { 
     type: mongoose.Schema.Types.ObjectId, 
     ref: "User" 
