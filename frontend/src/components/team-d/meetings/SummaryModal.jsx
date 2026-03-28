@@ -1,14 +1,23 @@
 // components/team-d/meetings/SummaryModal.jsx
 
-import { useState } from "react";
+import { useState,useEffect  } from "react";
 import { Modal } from "../../shared/Modal";
 import { Textarea } from "../../shared/Input";
 import { Button } from "../../shared/Button";
 
 export default function SummaryModal({ isOpen, onClose, onSubmit, loading, meeting }) {
   // ── form state ────────────────────────────────────────────────
-  const [summary, setSummary] = useState("");
+ const [summary, setSummary] = useState("");
   const [error, setError]     = useState("");
+
+  // ── réinitialiser le champ quand on change de meeting ────────
+  // le modal reste monté entre deux ouvertures → on reset manuellement
+  useEffect(() => {
+    if (isOpen) {
+      setSummary("");
+      setError("");
+    }
+  }, [isOpen]);
 
   // ── validation ────────────────────────────────────────────────
   // Backend requires min 10 characters for meetingSummary

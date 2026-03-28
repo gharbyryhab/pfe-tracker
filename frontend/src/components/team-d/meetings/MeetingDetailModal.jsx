@@ -13,9 +13,11 @@ import {Section } from "../../shared/Section";
 
 // ── derive status ─────────────────────────────────────────────────
 const getMeetingStatus = (meeting) => {
-  if (meeting.meetingSummary) return "validated_meeting";
   const isPast = new Date(meeting.date) < new Date();
-  return isPast ? "completed" : "planned";
+  if (isPast && meeting.isContentValidated)  return "meeting_done";
+  if (isPast && !meeting.isContentValidated) return "meeting_missed";
+  if (!isPast && meeting.isContentValidated) return "meeting_validated";
+  return "meeting_planned";
 };
 
 
@@ -74,7 +76,7 @@ export default function MeetingDetailModal({
   };
 
   const classes = getColorClasses();
-  
+  console.log("meeting in modal", meeting);
   return (
     <div className={`flex flex-col gap-1 ${classes.container} rounded-lg px-3 py-2 w-full`}>
       {/* Top row with icon and title */}

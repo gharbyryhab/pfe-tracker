@@ -75,6 +75,32 @@ const variantStyles = {
     showDot: true,
   },
 
+  // Meeting status — nouveaux variants spécifiques
+  meeting_planned: {
+    badge: 'bg-amber-50 text-amber-700',
+    dot: 'bg-amber-400',
+    defaultLabel: 'Planned',
+    showDot: true,
+  },
+  meeting_validated: {
+    badge: 'bg-green-50 text-green-700',
+    dot: 'bg-green-400',
+    defaultLabel: 'Validated',
+    showDot: true,
+  },
+  meeting_done: {
+    badge: 'bg-blue-50 text-blue-700',
+    dot: 'bg-blue-400',
+    defaultLabel: 'Done',
+    showDot: true,
+  },
+  meeting_missed: {
+    badge: 'bg-red-50 text-red-700',
+    dot: 'bg-red-400',
+    defaultLabel: 'Missed',
+    showDot: true,
+  },
+
   // Roles
   student: {
     badge: 'bg-primary-50 text-primary-800',
