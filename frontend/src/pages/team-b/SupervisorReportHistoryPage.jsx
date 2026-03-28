@@ -22,8 +22,15 @@ import {
   Eye,
   Search,
   X,
-  ArrowLeft
+  ArrowLeft,
+  Hourglass,
+  CheckCircle2,
+  AlertTriangle,
+  GraduationCap,
+  Briefcase,
+  Sparkles
 } from 'lucide-react';
+import { useMemo } from 'react';
 
 const SupervisorReportHistoryPage = () => {
   const { userId, projectId } = useParams();
@@ -31,6 +38,7 @@ const SupervisorReportHistoryPage = () => {
   const { user, token } = useAuthStore();
   const [project, setProject] = useState(null);
   const [reports, setReports] = useState([]);
+  const [validations, setValidations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [notification, setNotification] = useState(null);
@@ -59,6 +67,13 @@ const SupervisorReportHistoryPage = () => {
       const allReports = response.data?.reports || [];
       const sortedReports = [...allReports].sort((a, b) => b.versionNumber - a.versionNumber);
       setReports(sortedReports);
+
+      // Fetch validations for the student of this project
+      const studentId = currentProject?.studentId?._id || currentProject?.studentId;
+      if (studentId) {
+        const valRes = await reportVersionApi.getValidationsByStudent(studentId, token);
+        setValidations(Array.isArray(valRes?.model) ? valRes.model : []);
+      }
     } catch (error) {
       console.error('Failed to load project or reports:', error);
       showNotification('Failed to load data', 'error');
@@ -112,6 +127,56 @@ const SupervisorReportHistoryPage = () => {
     report.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
     report.fileName.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const latestValidationByReportId = useMemo(() => {
+    const byReport = new Map();
+    const sorted = [...validations].sort((a, b) =>
+      new Date(b.validationDate || b.createdAt || 0) - new Date(a.validationDate || a.createdAt || 0)
+    );
+    sorted.forEach((validation) => {
+      const reportId = validation?.reportVersionId?._id || validation?.reportVersionId;
+      if (!reportId) return;
+      const key = String(reportId);
+      if (!byReport.has(key)) {
+        byReport.set(key, validation);
+      }
+    });
+    return byReport;
+  }, [validations]);
+
+  const getReportValidationDisplay = (reportVersion) => {
+    const latestValidation = latestValidationByReportId.get(String(reportVersion._id));
+    if (!latestValidation) {
+      return {
+        variant: 'standby',
+        label: 'Pending validation',
+        badgeClassName: 'ring-2 ring-amber-200 shadow-sm border border-amber-100/80',
+        icon: <Hourglass className="h-3.5 w-3.5 text-amber-700 shrink-0" />,
+        feedback: null,
+      };
+    }
+    const comment = typeof latestValidation.comment === 'string' ? latestValidation.comment.trim() : '';
+    const isAcademic = !!latestValidation.academicSupervisorId;
+
+    if (latestValidation.status) {
+      return {
+        variant: 'validated',
+        label: 'Validated',
+        badgeClassName: 'ring-2 ring-green-200 shadow-sm border border-green-100/80',
+        icon: <CheckCircle2 className="h-3.5 w-3.5 text-green-700 shrink-0" />,
+        feedback: comment || null,
+        isAcademic
+      };
+    }
+    return {
+      variant: 'invalidated',
+      label: 'Invalidated',
+      badgeClassName: 'ring-2 ring-red-200 shadow-sm border border-red-100/80',
+      icon: <AlertTriangle className="h-3.5 w-3.5 text-red-700 shrink-0" />,
+      feedback: comment || null,
+      isAcademic
+    };
+  };
 
   return (
     <AppLayout title={project ? `${project.title} - Report History` : "Report History"}>
@@ -257,73 +322,99 @@ const SupervisorReportHistoryPage = () => {
               </div>
             </Card>
           ) : (
-            filteredReports.map((report, index) => (
-              <Card 
-                key={report._id} 
-                variant="default" 
-                padding="none"
-                className="group hover:shadow-xl transition-all duration-300 hover:border-primary-200 overflow-hidden"
-              >
-                <div className={`absolute left-0 top-0 bottom-0 w-1 ${index === 0 ? 'bg-gradient-to-b from-primary-500 to-primary-600' : 'bg-gray-200'}`} />
-                <Card.Body padding="lg">
-                  <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex flex-wrap items-center gap-2 mb-3">
-                        <Badge 
-                          variant={index === 0 ? 'latest' : 'version'}
-                          label={`Version ${report.versionNumber}`}
-                          size="md"
-                        />
-                        {report.isValidated && (
-                          <Badge variant="validated" size="sm" icon={<FileCheck className="h-3 w-3" />} />
-                        )}
-                        {index === 0 && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 text-amber-700 text-xs font-medium rounded-full">
-                            <FileCheck className="h-3 w-3" />
-                            Latest
-                          </span>
-                        )}
-                      </div>
-                      
-                      <h3 className="font-semibold text-gray-900 text-lg lg:text-xl mb-2">
-                        {report.title}
-                      </h3>
-                      
-                      <div className="flex flex-wrap items-center gap-4 text-sm text-gray-500">
-                        <div className="flex items-center gap-1.5 bg-gray-50 px-3 py-1.5 rounded-lg">
-                          <File className="h-3.5 w-3.5 text-gray-400" />
-                          <span className="font-mono text-xs">{report.fileName}</span>
-                        </div>
-                      </div>
-                      
-                      <div className="flex flex-wrap gap-4 mt-3 text-xs text-gray-400">
-                        <div className="flex items-center gap-1.5">
-                          <Calendar className="h-3.5 w-3.5" />
-                          <span>{formatDate(report.submissionDate)}</span>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <HardDrive className="h-3.5 w-3.5" />
-                          <span>{formatFileSize(report.fileSize)}</span>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <Eye className="h-3.5 w-3.5" />
-                          <span>{report.downloadCount || 0} download{report.downloadCount !== 1 ? 's' : ''}</span>
-                        </div>
-                      </div>
-                    </div>
-                    
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      iconLeft={<Download className="h-4 w-4" />}
-                      onClick={() => handleDownload(report._id, `${report.fileName}_v${report.versionNumber}.pdf`)}
-                    >
-                      Download
-                    </Button>
-                  </div>
-                </Card.Body>
-              </Card>
-            ))
+             filteredReports.map((report, index) => {
+               const validationDisplay = getReportValidationDisplay(report);
+               return (
+               <Card 
+                 key={report._id} 
+                 variant="default" 
+                 padding="none"
+                 className="group hover:shadow-xl transition-all duration-300 hover:border-primary-200 overflow-hidden"
+               >
+                 <div className={`absolute left-0 top-0 bottom-0 w-1 ${index === 0 ? 'bg-gradient-to-b from-primary-500 to-primary-600' : 'bg-gray-200'}`} />
+                 <Card.Body padding="lg">
+                   <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+                     <div className="flex-1 min-w-0">
+                       <div className="flex flex-wrap items-center gap-2 mb-3">
+                         <Badge 
+                           variant={index === 0 ? 'latest' : 'version'}
+                           label={`Version ${report.versionNumber}`}
+                           size="md"
+                         />
+                         {index === 0 && (
+                           <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 text-amber-700 text-xs font-medium rounded-full">
+                             <Sparkles className="h-3 w-3" />
+                             Latest
+                           </span>
+                         )}
+                       </div>
+                       
+                       <h3 className="font-semibold text-gray-900 text-lg lg:text-xl mb-2">
+                         {report.title}
+                       </h3>
+                       
+                       <div className="flex flex-wrap items-center gap-4 text-sm text-gray-500">
+                         <div className="flex items-center gap-1.5 bg-gray-50 px-3 py-1.5 rounded-lg">
+                           <File className="h-3.5 w-3.5 text-gray-400" />
+                           <span className="font-mono text-xs">{report.fileName}</span>
+                         </div>
+                       </div>
+                       
+                       <div className="flex flex-wrap gap-4 mt-3 text-xs text-gray-400">
+                         <div className="flex items-center gap-1.5">
+                           <Calendar className="h-3.5 w-3.5" />
+                           <span>{formatDate(report.submissionDate)}</span>
+                         </div>
+                         <div className="flex items-center gap-1.5">
+                           <HardDrive className="h-3.5 w-3.5" />
+                           <span>{formatFileSize(report.fileSize)}</span>
+                         </div>
+                         <div className="flex items-center gap-1.5">
+                           <Eye className="h-3.5 w-3.5" />
+                           <span>{report.downloadCount || 0} download{report.downloadCount !== 1 ? 's' : ''}</span>
+                         </div>
+                       </div>
+
+                       {validationDisplay.feedback && (
+                         <div className={`rounded-lg border px-3 py-2 text-sm max-w-2xl mt-3 ${
+                           validationDisplay.variant === 'validated'
+                             ? 'border-green-200 bg-green-50 text-green-900'
+                             : 'border-red-200 bg-red-50 text-red-900'
+                         }`}>
+                           <span className={`font-semibold flex items-center gap-1.5 ${
+                             validationDisplay.variant === 'validated' ? 'text-green-800' : 'text-red-800'
+                           }`}>
+                             {validationDisplay.isAcademic ? <GraduationCap className="h-3.5 w-3.5" /> : <Briefcase className="h-3.5 w-3.5" />}
+                             <span>Supervisor note · </span>
+                           </span>
+                           {validationDisplay.feedback}
+                         </div>
+                       )}
+                     </div>
+                     
+                     <div className="flex flex-col items-end gap-3">
+                       <Badge
+                         variant={validationDisplay.variant}
+                         label={validationDisplay.label}
+                         size="md"
+                         icon={validationDisplay.icon}
+                         className={validationDisplay.badgeClassName}
+                       />
+                       
+                       <Button
+                         variant="primary"
+                         size="sm"
+                         iconLeft={<Download className="h-4 w-4" />}
+                         onClick={() => handleDownload(report._id, `${report.fileName}_v${report.versionNumber}.pdf`)}
+                       >
+                         Download
+                       </Button>
+                     </div>
+                   </div>
+                 </Card.Body>
+               </Card>
+             );
+            })
           )}
         </div>
       )}
