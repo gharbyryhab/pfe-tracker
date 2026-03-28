@@ -1,29 +1,28 @@
-function badgeForReport(r) {
-  const v = r?.isValidated;
-  if (v === true) {
+const getBadge = (report) => {
+  if (report.validationStatus === "validated") {
     return (
-      <span className="rounded-full bg-green-100 px-2.5 py-1 text-xs font-medium text-green-700">
+      <span className="bg-green-100 text-green-700 text-xs font-semibold 
+        px-2.5 py-1 rounded-full">
         Validated
       </span>
     );
   }
-  if (v === false) {
+  if (report.validationStatus === "rejected") {
     return (
-      <span className="rounded-full bg-red-100 px-2.5 py-1 text-xs font-medium text-red-600">
+      <span className="bg-red-100 text-red-600 text-xs font-semibold 
+        px-2.5 py-1 rounded-full">
         Rejected
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center text-xs text-gray-500">
-      <span
-        className="mr-1 inline-block h-2 w-2 animate-pulse rounded-full bg-green-400"
-        aria-hidden
-      />
-      Status
+    <span className="flex items-center gap-1 text-xs text-gray-400">
+      <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse 
+        inline-block" />
+      Pending
     </span>
   );
-}
+};
 
 export default function ReportStatus({ latestReports }) {
   const raw = Array.isArray(latestReports) ? latestReports : [];
@@ -51,7 +50,7 @@ export default function ReportStatus({ latestReports }) {
                   <p className="text-xs text-gray-400">{r.fileName}</p>
                 ) : null}
               </div>
-              <div className="shrink-0">{badgeForReport(r)}</div>
+              <div className="shrink-0">{getBadge(r)}</div>
             </li>
           ))}
         </ul>

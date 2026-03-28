@@ -66,7 +66,22 @@ export default function Sidebar() {
 
   const photoUrl = user?.profilePhoto ? `${BASE_SERVER_URL}/${user.profilePhoto}` : null;
   const initial = user?.name?.[0]?.toUpperCase() || "?";
-  const isActive = (path) => location.pathname.startsWith(path);
+  const isActive = (href) => {
+    const path = location.pathname;
+    if (href === "/projects") {
+      return path === "/projects";
+    }
+    if (href === "/supervisor/projects") {
+      return (
+        path === "/supervisor/projects" ||
+        path.startsWith("/supervisor/projects/")
+      );
+    }
+    if (href === "/sprints") {
+      return path === "/sprints" || path.includes("/sprints");
+    }
+    return path === href || path.startsWith(`${href}/`);
+  };
 
   const getNavLinks = () => {
     const links = [

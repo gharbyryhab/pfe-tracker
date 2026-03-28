@@ -27,8 +27,7 @@ export const getAllUsersSchema = Joi.object({
   search: Joi.string().trim().max(100).optional()
 });
 
-/** Self-service profile update (name + email only; role is not allowed). */
+/** Self-service profile update (name only; email and role are not changeable here). */
 export const updateProfileSchema = Joi.object({
   name: Joi.string().trim().min(3).max(100).required(),
-  email: Joi.string().trim().lowercase().email().required(),
 });

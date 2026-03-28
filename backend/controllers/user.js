@@ -72,23 +72,9 @@ export const updateCurrentUserProfile = async (req, res, next) => {
       ]);
     }
 
-    const { name, email } = req.body;
-    const normalizedEmail = email.trim().toLowerCase();
-
-    if (normalizedEmail !== user.email) {
-      const taken = await User.findOne({
-        email: normalizedEmail,
-        _id: { $ne: user._id },
-      });
-      if (taken) {
-        throw new ConflictError("Email already in use", [
-          { field: "email", issue: "This email is already registered" },
-        ]);
-      }
-    }
+    const { name } = req.body;
 
     user.name = name.trim();
-    user.email = normalizedEmail;
     await user.save();
 
     const u = user.toObject();

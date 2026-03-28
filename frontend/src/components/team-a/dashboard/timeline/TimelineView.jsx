@@ -3,7 +3,10 @@ import EventCard from "./EventCard";
 
 function groupEventsByMonth(events) {
   const list = Array.isArray(events) ? events : [];
-  const map = list.reduce((acc, ev) => {
+  const sorted = [...list].sort(
+    (a, b) => new Date(b.date) - new Date(a.date)
+  );
+  const groupedMap = sorted.reduce((acc, ev) => {
     const d = new Date(ev?.date);
     if (Number.isNaN(d.getTime())) return acc;
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
@@ -12,8 +15,10 @@ function groupEventsByMonth(events) {
     return acc;
   }, new Map());
 
-  const keys = [...map.keys()].sort((a, b) => b.localeCompare(a));
-  return keys.map((key) => ({ key, items: map.get(key) }));
+  const sortedGroups = [...groupedMap.entries()].sort((a, b) =>
+    b[0].localeCompare(a[0])
+  );
+  return sortedGroups.map(([key, items]) => ({ key, items }));
 }
 
 function monthLabelFromKey(ymKey) {

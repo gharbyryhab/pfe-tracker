@@ -72,3 +72,15 @@ export const isCompanySupervisor = (req, res, next) => {
   if (req.auth?.role === "company_supervisor") return next();
   next(new ForbiddenError("Only company supervisors can access this endpoint"));
 };
+
+/** Company supervisors must never access meeting-related APIs or data. */
+export const forbidCompanySupervisor = (req, res, next) => {
+  if (req.auth?.role === "company_supervisor") {
+    return next(
+      new ForbiddenError(
+        "Company supervisors are not authorized to access meetings"
+      )
+    );
+  }
+  next();
+};
