@@ -1,5 +1,6 @@
 import { Activity } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { resolveJournalEventInstant } from "@/lib/journalEventInstant";
 
 function dotClassForEvent(event) {
   const { type, data = {} } = event;
@@ -18,25 +19,32 @@ function formatToStatus(status) {
   return String(status).replace(/_/g, " ");
 }
 
-function relativeLabel(dateValue) {
-  if (dateValue == null) return "";
-  const t = new Date(dateValue).getTime();
-  if (Number.isNaN(t)) return "";
-  const diff = Date.now() - t;
-  if (diff < 0) return "just now";
-  const sec = Math.floor(diff / 1000);
-  if (sec < 60) return "just now";
-  const min = Math.floor(sec / 60);
-  if (min < 60) {
-    return `${min} minute${min === 1 ? "" : "s"} ago`;
-  }
-  const hr = Math.floor(min / 60);
-  if (hr < 24) {
-    return `${hr} hour${hr === 1 ? "" : "s"} ago`;
-  }
-  const days = Math.floor(hr / 24);
-  return `${days} day${days === 1 ? "" : "s"} ago`;
-}
+const getRelativeTime = (dateValue) => {
+  if (!dateValue) return "unknown time";
+
+  const date = new Date(dateValue);
+  if (isNaN(date.getTime())) return "unknown time";
+
+  const diffMs = Date.now() - date.getTime();
+  const diffSeconds = Math.floor(diffMs / 1000);
+  const diffMinutes = Math.floor(diffMs / (1000 * 60));
+  const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+  if (diffSeconds < 60) return "just now";
+  if (diffMinutes < 60)
+    return `${diffMinutes} minute${diffMinutes === 1 ? "" : "s"} ago`;
+  if (diffHours < 24)
+    return `${diffHours} hour${diffHours === 1 ? "" : "s"} ago`;
+  if (diffDays < 7)
+    return `${diffDays} day${diffDays === 1 ? "" : "s"} ago`;
+
+  return date.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+};
 
 function eventLabel(event) {
   const { type, data = {} } = event;
@@ -90,7 +98,7 @@ export default function RecentActivity({ journal }) {
                   {eventLabel(event)}
                 </p>
                 <p className="text-xs text-gray-400">
-                  {relativeLabel(event.date)}
+                  {getRelativeTime(resolveJournalEventInstant(event))}
                 </p>
               </div>
             </li>

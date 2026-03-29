@@ -33,6 +33,7 @@ export default function MeetingDetailModal({
   onEdit,
   onComplete,
   onDelete,
+  onValidated,
 }) {
   // ── guard : nothing to render if no meeting ───────────────────
   if (!meeting) return null;
@@ -94,14 +95,15 @@ export default function MeetingDetailModal({
       return;
     }
 
-    //  success message from backend if exists
     setToast({
-        message: data?.message || "Validation successful",
-        type: "success",
-      });
+      message: data?.message || "Validation successful",
+      type: "success",
+    });
 
-
+    // refetch la liste des meetings dans MeetingsPage
+    // puis fermer le modal après un court délai
     setTimeout(() => {
+      onValidated?.();
       onClose();
     }, 1500);
 

@@ -26,6 +26,7 @@ export default function MeetingsPage() {
     isStudent, isSupervisor,
     createMeeting, updateMeeting,
     completeMeeting, deleteMeeting,
+    refetch,
   } = useMeetings(selectedProjectId);
 
   // ── erreur dans le formulaire (create / update) ───────────────
@@ -281,6 +282,10 @@ export default function MeetingsPage() {
         onDelete={(id) => {
           handleCloseDetail();
           handleDelete(id);
+        }}
+        onValidated={() => {
+          // refetch la liste après validation par le superviseur
+          refetch();
         }}
       />
 

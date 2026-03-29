@@ -5,6 +5,7 @@ import {
   BadgeX,
   FileText,
 } from "lucide-react";
+import { resolveJournalEventInstant } from "@/lib/journalEventInstant";
 
 const TYPE_CONFIG = {
   status_change: {
@@ -61,16 +62,15 @@ function formatStatusLabel(status) {
 }
 
 function formatEventDateTime(dateValue) {
-  if (dateValue == null) return "";
+  if (dateValue == null || dateValue === "") return "";
   const d = new Date(dateValue);
-  if (Number.isNaN(d.getTime())) return "";
+  if (isNaN(d.getTime())) return "";
   return d.toLocaleString("en-GB", {
-    day: "numeric",
+    day: "2-digit",
     month: "short",
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-    hour12: false,
   });
 }
 
@@ -101,8 +101,10 @@ function hasMeetingSummary(data) {
 }
 
 export default function EventCard({ event }) {
-  const { type, date, data = {} } = event ?? {};
-  const dateTimeStr = formatEventDateTime(date);
+  const { type, data = {} } = event ?? {};
+  const dateTimeStr = formatEventDateTime(
+    resolveJournalEventInstant(event ?? {})
+  );
 
   if (type === "validation") {
     const ok = data.status === true;
