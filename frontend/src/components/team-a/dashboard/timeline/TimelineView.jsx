@@ -1,14 +1,17 @@
 import { Calendar, CalendarX } from "lucide-react";
+import { resolveJournalEventInstant } from "@/lib/journalEventInstant";
 import EventCard from "./EventCard";
 
 function groupEventsByMonth(events) {
   const list = Array.isArray(events) ? events : [];
-  const sorted = [...list].sort(
-    (a, b) => new Date(b.date) - new Date(a.date)
-  );
+  const sorted = [...list].sort((a, b) => {
+    const tb = resolveJournalEventInstant(b)?.getTime() ?? 0;
+    const ta = resolveJournalEventInstant(a)?.getTime() ?? 0;
+    return tb - ta;
+  });
   const groupedMap = sorted.reduce((acc, ev) => {
-    const d = new Date(ev?.date);
-    if (Number.isNaN(d.getTime())) return acc;
+    const d = resolveJournalEventInstant(ev);
+    if (!d || Number.isNaN(d.getTime())) return acc;
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
     if (!acc.has(key)) acc.set(key, []);
     acc.get(key).push(ev);
@@ -29,6 +32,7 @@ function monthLabelFromKey(ymKey) {
 }
 
 function isToday(dateValue) {
+  if (dateValue == null) return false;
   const d = new Date(dateValue);
   if (Number.isNaN(d.getTime())) return false;
   const t = new Date();
@@ -64,7 +68,8 @@ function todayRingClass(event) {
 }
 
 function eventKey(event, index) {
-  const d = event?.date;
+  const d =
+    resolveJournalEventInstant(event)?.toISOString() ?? event?.date ?? "";
   const t = event?.type;
   const id =
     event?.data?.validationId ??
@@ -113,7 +118,7 @@ export default function TimelineView({ events }) {
               aria-hidden
             />
             {items.map((event, idx) => {
-              const today = isToday(event?.date);
+              const today = isToday(resolveJournalEventInstant(event));
               const ring = todayRingClass(event);
               return (
                 <div key={eventKey(event, idx)} className="relative mb-5 last:mb-0">
