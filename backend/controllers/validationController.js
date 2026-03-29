@@ -26,15 +26,14 @@ export const validateEntity = async (req, res, next) => {
     if (meetingId) {
       meeting = await Meeting.findById(meetingId);
       if (!meeting) throw new NotFoundError("Meeting");
-
-      meeting.isContentValidated = isValid;
-      meeting.academicSupervisorId = academicSupervisorId;
-      meeting.validationDate = new Date();
-      await meeting.save();
     }
 
         // Meeting-only validation (no task/report/user story) 
     if (meetingId && !taskId && !reportVersionId && !userStoryId) {
+       meeting.isContentValidated = isValid;
+      meeting.academicSupervisorId = academicSupervisorId;
+      meeting.validationDate = new Date();
+      await meeting.save();
 
       await Log.create({
         eventType: "VALIDATION",
@@ -210,6 +209,13 @@ export const validateEntity = async (req, res, next) => {
       await UserStory.findByIdAndUpdate(userStoryId, {
         $push: { validations: validationRecord._id }
       });
+    }
+
+    if (meeting) {
+      meeting.isContentValidated = isValid;
+      meeting.academicSupervisorId = academicSupervisorId;
+      meeting.validationDate = new Date();
+      await meeting.save();
     }
 
     // ================= LOG =================
